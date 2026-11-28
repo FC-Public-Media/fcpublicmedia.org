@@ -14,6 +14,10 @@ The same verb puts the public half in the keychain, as `birth <job>`. It goes as
 the keychain's door. The verb follows it there and ends only when the keychain has it, saying so, or
 says plainly where it stopped. Once there, `~/.ssh/fcpm-<job>.keychain` says so and a rerun sends nothing.
 
+On a bay nobody runs it: `fcpm install` holds [`machines/bay-keys.ps1`](../machines/bay-keys.ps1), which writes
+`~/.ssh/config`'s `fcpm-origin` and `fcpm-keychain` by this key, pins origin.local's host key
+([`machines/origin/known_hosts`](../machines/origin/known_hosts)), and runs birth until the keychain has it.
+
 The first agent-held key on Windows asks an administrator once to turn the agent service on.
 Git's own ssh does not talk to that agent, so a checkout that fetches by this key sets
 `core.sshCommand` to `C:/Windows/System32/OpenSSH/ssh.exe`.

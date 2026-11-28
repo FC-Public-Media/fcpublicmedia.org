@@ -31,3 +31,6 @@ gone      -                      .local/bin/fcpm.cmd
 
 # The hosts file, held: what this bay's names say (PROFILE.md, Hosts). An administrator's, so last.
 system    hosts.ps1              -
+
+# This bay reaches the origin and the keychain by its own key, and that key is in the keychain.
+held      ../bay-keys.ps1        -
