@@ -1,5 +1,6 @@
 # What a tree passes before it is deployed: a line each, `name: command`, run in order from the repository's
 # root by bash; the first that fails stops the rest. DJ proves trees against this file (docs/proofs.md).
+# A line that starts `every 2w` recurs instead: DJ runs it on main when due, its output the report.
 Build the site: cd site && JEKYLL_ENV=production bundle exec jekyll build
 Test the calendar parser: python3 site/bin/test_sync_calendar.py
 Test the claim minter: python3 site/bin/test_mint_claim.py
@@ -46,3 +47,5 @@ Check the site runs no code: python3 site/bin/test_site_runs_no_code.py
 Build the member site template and read its feed back: python3 site/bin/check-template.py
 Install the page tests and their browser: cd site/tests && npm ci && npx playwright install chromium
 Run the page tests: cd site/tests && npx playwright test --grep-invert @external
+every 2w The catalog's records look right: python3 site/bin/catalog-report.py && test "$(python3 site/bin/catalog-report.py --count-only)" = 0
+every 2w Shows waiting to be named: python3 site/bin/propose-shows.py --min 3

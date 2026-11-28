@@ -185,5 +185,36 @@ class Proofs(unittest.TestCase):
         self.assertEqual(logs["lan-2"], b"no\n")
         self.assertEqual(proof.proves("dj", self.root, column=2), {})
 
+    def test_a_recurring_line_runs_on_its_own_clock(self):
+        text = "Build: make\nevery 2w Catalog: report\nevery 12h Pulse: true\n# every 1d not: a comment\n"
+        self.assertEqual(proof.checks_in(text), [("Build", "make")])
+        self.assertEqual(proof.checks_in(text, recurring=True),
+                         [(14 * 86400, "Catalog", "report"), (12 * 3600, "Pulse", "true")])
+
+    def test_the_branches_that_may_land(self):
+        for name in ("feature", "retain/proofs", "library", "github/main"):
+            sh("git", "update-ref", "refs/heads/" + name, "main", cwd=self.m)
+        self.assertEqual(sorted(proof.branches(self.m)), ["feature"])
+
+    def test_a_pulse_runs_what_is_due_once_a_period(self):
+        (self.work / ".checks").write_text("Build: true\nevery 1d Daily: echo report\nevery 1w Weekly: true\n")
+        sh("git", "add", "-A", cwd=self.work)
+        sh("git", "commit", "-qm", "recurring", cwd=self.work)
+        sh("git", "push", "-q", "origin", "main", cwd=self.work)
+        sh("git", "fetch", "-q", "origin", "+main:main", cwd=self.m)
+        main = sh("git", "rev-parse", "main", cwd=self.m)
+        ran = []
+        was = (proof.run, proof.keep, proof.STATE)
+        proof.run = lambda *a, **k: (ran.append([n for n, _ in k["todo"]]), ("proof\n", {}))[1]
+        proof.keep = lambda full, m, tree, text, logs, when, under="": self.assertEqual(under, "pulse/")
+        proof.STATE = self.t / "state.json"
+        try:
+            proof.pulse(REPO, ".checks", None, self.m, main, now=1000000)
+            proof.pulse(REPO, ".checks", None, self.m, main, now=1000000 + 3600)
+            proof.pulse(REPO, ".checks", None, self.m, main, now=1000000 + 86400)
+        finally:
+            proof.run, proof.keep, proof.STATE = was
+        self.assertEqual(ran, [["Daily", "Weekly"], ["Daily"]])
+
 if __name__ == "__main__":
     unittest.main()
