@@ -54,7 +54,7 @@ claim to have the thing it names; absence is a complete answer, so add one only 
 Hostname` (`hostname`). Which profile is worn is never committed, since that file would be copied
 to every other machine. The key must be its platform's (macOS's `ComputerName` is not Windows'
 `COMPUTERNAME`); a bad line is reported and ignored. Matching is case-insensitive. No match is the
-clean state and exits 0; a host named by two profiles wears both, each with its own supervisor. Tests: `bin/test_binding.py`.
+clean state and exits 0; a host named by two profiles wears both, each with its own supervisor. Tests: `machines/test_binding.py`.
 
 ## Crew and gear
 
@@ -80,34 +80,25 @@ machine, so a workflow that needs `age` should read the same list, not carry its
 and PowerShell (`fcpm help`). A step that needs a path, an interpreter or a choice of shell is a gap
 in `fcpm`. Verbs are for people; a task names the tool itself, because a grant pins the tool's blob.
 `fcpm`'s own blob is pinned by a proof, so change it only with a new one. On Windows,
-`~/.local/bin/fcpm.cmd` runs the mirror's `machines/fcpm` with Git's bash. `machines/fcpm.yml` says
+`machines/fcpm.cmd` runs `machines/fcpm` beside it with Git's bash; the profile's MANIFEST puts the checkout's `machines` on PATH. `machines/fcpm.yml` says
 what does each verb per platform; where it says `not:`, `fcpm` prints what stands in and exits 3.
 
 | verb | does |
 |---|---|
 | (none) | the watcher, `machines/watch` |
-| `status`, `install [JOB]` | `sync`; `install` first brings this repository's mirror up (`bin/refs pull`), then puts the profile on, the engines, the people's working copy and, where the profile holds no pool, the `fcpm weekly` task. A job named is put on by `sync -p` |
+| `status`, `install [JOB]` | `sync`; `install` first brings this checkout from the origin's main ([`machines/pull`](../machines/pull)), then puts the profile on and the engines. A job named is put on by `sync -p` |
 | `keep` | the branches the origin keeps current with main ([`origin/KEPT`](../machines/origin/KEPT)), as its last beat left them |
-| `check`, `weekly`, `pool`, `runnables` | the profile's check; the weekly pull; `machines/pool.ps1` where the profile holds it; `bin/runnables` |
-| `refs [status\|pull\|work\|done]` | `bin/refs`: the mirrors in `~/code/refs` (the kiosk's `ref/`) and the worktrees in `~/code/work`, on any machine; `~/code/bin/refs` is the same file, placed for sessions |
-| `dev on`, `dev off` | on: the crew's `follow` line pulls this repository every 5 minutes; off, weekly. Either way it places what merged ([`machines/follow`](../machines/follow)); on the kiosk, the door fetches |
+| `check`, `pool`, `runnables` | the profile's check; `machines/pool.ps1` where the profile holds it; `machines/runnables` |
+| `dev on`, `dev off` | the origin's beat: origin.local asks GitHub every ten minutes, or weekly. The bays' crew `follow` line pulls from the origin every 5 minutes either way ([`machines/follow`](../machines/follow)) |
 | `audition`, `drobo`, `share`, `audit`, `hosts` | the profile's own `.ps1` of that name |
 | `recorder`, `screen`, `crew`, `pools`, `post`, `camera`, `ti89` | [troves](../troves/README.md) and [machines](../machines/README.md) |
 
-`fcpm` alone shows the machine, `gh`'s sign-in, how far the mirror `~/code/refs/fcpublicmedia.org`
-is behind GitHub, edits and unsent commits in the people's working copy
-(`work/fcpublicmedia.org@<called>`), placed files that differ, the root's server, the screen and the
-last weekly pull. It offers only what applies: *Make my working copy*, *Bring in the latest*, *Send
-my changes up* (commit, catch up with `main`, push `<called>`, open or join a PR), *Install the
-updates on this computer*. If edits and the latest change the same lines, it stops; nothing is lost.
+`fcpm` alone shows the machine, how far this checkout is behind the origin's main, placed files that
+differ, the root's server and the screen, and offers to bring in the latest and install it.
 
-`fcpm weekly` works once a week: it pulls every mirror and fast-forwards the working copy, never
-merging, sending or installing (`%LOCALAPPDATA%\fcpm\weekly.log`). Where the profile holds the pool
-(both bays), the crew's `follow` line runs it, so the twins do it alike; elsewhere (the kiosk) a
-task of its own runs it at sign-in and 7am. A bare
-machine starts from the start line in [README.md](../README.md), *Setting up a machine*. It fetches
-[`machines/start.ps1`](../machines/start.ps1), which needs only winget: Git (machine-wide), this
-repository cloned or pulled into `~/code/refs/`, every `provisioner: winget` package in the job's
+A bare Windows
+machine starts from [`machines/start.ps1`](../machines/start.ps1), which needs winget and the machine's key
+at the origin: Git (machine-wide), this repository cloned or pulled from the origin into `~/code/refs/`, every `provisioner: winget` package in the job's
 `gear.yml` (else `machines/gear.yml`) not yet installed, then `fcpm install JOB`. A job whose `names`
 does not list the computer yet is put on all the same, with a warning.
 
@@ -121,7 +112,7 @@ the MANIFEST maps is what is there, whatever was put there by hand. It never des
 machine has, and keeps nothing else: a file it replaces goes to `<name>.pre-sync` only when it had
 changes of its own (never over one already kept), and an aside that holds only what sync had placed,
 as git or its record of the last compiled `settings` has it, is let go. An existing clone is left, and
-a `gone` path no commit holds is named and left. A `system` line asks for an administrator only when `FCPM_DESK` is set, as `fcpm install`
+a `gone` path that neither a commit nor sync's own record holds is named and left. A home path that starts `./` is in this checkout instead (the compiled GRANTS, the checkout's `machines` on PATH). A `system` line asks for an administrator only when `FCPM_DESK` is set, as `fcpm install`
 sets it; the crew's `follow` line, unattended, leaves it differing for the next. `mirror` copies the machine's files back into a `work/` worktree for a PR.
 
 Whatever runs here on its own is mapped: a file by `mirror`, a task by `held`, and a script it runs is
@@ -135,15 +126,16 @@ the committed file in the mirror, never a copy that could drift from it.
 | `path` | a home folder put on the user's PATH |
 | `system` | a script in the profile holding a file of the system's (`script check`, `script install`); the path is `-` |
 | `held` | a script holding something of this machine's that is no file, a scheduled task (`script check`, `script install`), run from the repository; install runs it whenever check says differs, unattended too. The path is `-` |
-| `gone` | a home path no longer mapped (the profile path is `-`): removed when a commit holds its contents (as text: line endings and trailing blank lines aside), else named `stray` and left; kept while a `held` line before it did not take |
+| `gone` | a home path no longer mapped (the profile path is `-`): removed when a commit holds its contents (as text: line endings and trailing blank lines aside) or sync placed it as it is, else named `stray` and left; kept while a `held` line before it did not take |
 
 ## Sessions
 
-- A machine's root is `~/code`: read-only mirrors in `refs/` and a worktree per branch in
-  `work/REPO@BRANCH`, kept by `bin/refs`. `work/` is one of the workshed's sheds, and a person's worktrees are in
-  whichever shed they keep, each bound in `machines/<job>/workshed.yml` ([workshed.md](workshed.md)). Its instructions are the profile's `code/AGENTS.md`, which
-  `~/code/CLAUDE.md` points at in the mirror (`@refs/fcpublicmedia.org/machines/<profile>/...`).
-- At sign-in the root runs an unnamed Remote Control server, `claude remote-control`, with its
+- A machine's root is `~/code`: `refs/` and `work/` are sheds ([workshed.md](workshed.md)); the references
+  anyone keeps are the library's `refs` branch. `work/` is one of the workshed's sheds, and a person's worktrees are in
+  whichever shed they keep, each bound in `machines/<job>/workshed.yml` ([workshed.md](workshed.md)). What a bay runs is
+  `~/code/fcpublicmedia.org`, from the origin's main, and sessions start there: their instructions are the repository's
+  own `CLAUDE.md` and `AGENTS.md`, which send them to the profile's `code/AGENTS.md`.
+- At sign-in the checkout runs an unnamed Remote Control server, `claude remote-control`, with its
   one home session. Only with that session does the server read its bookmark
   (`bridge-pointer.json`) and come back as the same environment, so the sessions listed under the
   machine still answer after a restart; production freshens the bookmark so a night off keeps
@@ -157,9 +149,9 @@ the committed file in the mirror, never a copy that could drift from it.
 
 | layer | says | where | written by |
 |---|---|---|---|
-| census | every runnable this checkout carries, and its blob | `bin/runnables`, printed | nobody |
+| census | every runnable this checkout carries, and its blob | `machines/runnables`, printed | nobody |
 | claim | per verb: its narrowest shape, and what it touches | `machines/RUNNABLES` | the tool's author |
-| proof | this holder, at this blob, does what it claims here | `machines/<profile>/bay/runnables.proven` | `bin/runnables prove` |
+| proof | this holder, at this blob, does what it claims here | `runnables.proven` on the library's `retain/<profile>` | `machines/runnables prove` |
 | answer | what this crew may run without asking | `machines/<profile>/GRANTS` | the crew, by merged PR |
 
 A `RUNNABLES` line is `holder | run | shape | class | says`; `run` is `sh` (Git Bash), `python` or
@@ -171,19 +163,22 @@ checkout) allow; `outside` (the host, the depot) and `desk` (a person or an admi
 - Being on the census grants nothing; a runnable with no claim is undeclared and matches no rule.
 - In auto mode the harness honours narrow allow rules and suspends broad ones (`Bash(*)`, wildcarded
   interpreters). A compound command needs every part to match. Rules are read from the directory a
-  session starts in (`~/code`) and are relative to it. A rule names the script, never the interpreter.
+  session starts in (the checkout) and are relative to it. A rule names the script, never the interpreter.
 - An unproven allow is left off, not made an ask (a background session cannot answer one).
   Admission is a merge to `main`; a profile may narrow an answer, never loosen one.
 
-`bin/runnables prove <profile> <holder> --by <who> [--exercise]`, from a `work/` worktree, needs the
-holder worn, committed and unchanged. It runs each `read` verb as the canonical Bash runner starts
+`machines/runnables prove <profile> <holder> --by <who> [--exercise]` needs the holder worn, committed and
+unchanged; `prove <profile> --all --by <who>` proves every worn holder not yet proven at its blob, and the
+bays' `follow` line runs it each time it moves, before the grants are compiled. It runs each `read` verb as the canonical Bash runner starts
 it; nothing may change in the checkout or `%LOCALAPPDATA%\<profile>\bay` and `troves`. It appends
 `holder blob date ran:... [exercised:...] [deps:<path>@<blob>;...] by:<who>`; `inside` verbs ride on
-that line, and `--by` names who read the code. `--exercise` also runs the GRANTS cycle, watched.
+that line, and `--by` names who read the code (`follow`, when the machine proved it on its own). The line is a
+commit on the machine's library branch `retain/<profile>`, handed to the LAN's origin. `--exercise` also runs
+the GRANTS cycle, watched; follow never does, so an exercised verb waits for a person.
 
 ## GRANTS
 
-`bin/runnables compile <profile>` turns GRANTS into harness settings; `sync install` places them at
+`machines/runnables compile <profile>` turns GRANTS into harness settings; `sync install` places them at
 `~/code/.claude/settings.json`.
 
 | line | means |
@@ -217,7 +212,7 @@ install (at its restart tier, keeping the previous copy), confirm (it runs, and 
 | `%LOCALAPPDATA%\<profile>\bay\`, `bay.ndjson` | `received\`, `staged\<payload>-<version>\`, `cellar\<payload>\<version>\` (the rollback); the run log, a line per step |
 | `troves/<trove>/bay/` | a procedure, with a `check` that changes nothing |
 | `machines/<profile>/bay/<payload>-<version>.yml` | the record; `status:` `staged`, `installed`, `rolled-back`, `installed-outside`, `held`, `refused` |
-| `machines/<profile>/bay/runnables.proven` | proofs of our own runnables |
+| `runnables.proven` on `retain/<profile>` | proofs of our own runnables, the machine's own record |
 
 ## Engines
 
