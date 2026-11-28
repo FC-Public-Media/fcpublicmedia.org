@@ -68,9 +68,15 @@ branch it stays on the LAN. DJ also keeps each one in `/srv/proof/made/` before 
 ## When DJ makes one
 
 Every minute (`proof watch`): each repository DJ proves is fetched from the origin; every order waiting to land
-(the origin's `look`) is tested as it would land, then main itself. A tree is tested once: a proof of it, passed
-or failed, is the answer, and a failed one is not run again by itself. By hand: `machines/proof.py run REPO REV
-[TIP]` tests again.
+(the origin's `look`) is tested as it would land, then main itself, then every branch that may land, once per tip
+(merged as landing would merge it). A tree is tested once: a proof of it, passed or failed, is the answer, and a
+failed one is not run again by itself, except main, proven again once a week whether or not anything changed. By
+hand: `machines/proof.py run REPO REV [TIP]` tests again.
+
+A line that starts `every 2w` (`h`, `d`, `w`) is a recurring one: a tree's proof skips it, and DJ runs it on main
+when it is due, one proof under `pulse/<tree>/` with every step's output kept beside it, the output being the
+report. It is met when it passes within its period; a failing one is an issue still open. A pulse is never a
+tree's proof, so it neither makes a tree safe to deploy nor holds one back.
 
 ## Reading them
 

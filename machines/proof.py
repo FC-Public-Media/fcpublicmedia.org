@@ -1,8 +1,8 @@
 """proof -- a signed statement that a tree was tested, and what the tests said, readable with nothing else at hand.
 
     proof watch                    a prover's crew line: each repository its `proves` names, fetched from the origin;
-                                   every order waiting to land (main and the branch merged as landing will merge them)
-                                   and main itself, tested once per tree, the proof signed and pushed to retain/proofs
+                                   every order waiting to land, main, and every branch once per tip, each tested once
+                                   per tree (main again weekly) and signed onto retain/proofs; recurring lines when due
     proof run REPO REV [BRANCH-TIP] test one tree by hand: REV alone, or main REV with a tip merged into it
     proof verify FILE              check a proof's signature against the origin's KEYHOLDERS; say what it says
     proof for [REV]                every proof of REV's tree (HEAD unless named) on retain/proofs, each verified;
@@ -156,13 +156,22 @@ def passed(text):
 
 # ---- the checks: the tree's own .checks ---------------------------------------------------------------------
 
-def checks_in(text):
-    """[(name, command)] of a checks file: `name: command` a line, # for a comment."""
+EVERY = re.compile(r"^every (\d+)([hdw]) +")
+SECONDS = {"h": 3600, "d": 86400, "w": 7 * 86400}
+
+
+def checks_in(text, recurring=False):
+    """[(name, command)] of a checks file: `name: command` a line, # for a comment. A line that starts
+    `every 2w ` recurs on its own clock (recurring=True gives those, as (seconds, name, command))."""
     out = []
     for line in text.splitlines():
         if line.strip() and not line.lstrip().startswith("#") and ": " in line:
-            name, command = line.split(": ", 1)
-            out.append((name.strip(), command.strip()))
+            m = EVERY.match(line.strip())
+            if bool(m) != recurring:
+                continue
+            name, command = line.strip()[m.end() if m else 0:].split(": ", 1)
+            out.append((int(m.group(1)) * SECONDS[m.group(2)], name.strip(), command.strip()) if m
+                       else (name.strip(), command.strip()))
     return out
 
 
@@ -235,10 +244,11 @@ def as_runner(*cmd, cwd=None, env=None, stdout=None, timeout=None):
                           timeout=timeout)
 
 
-def lan_steps(m, ref, commit, lan):
-    """The tree's LAN checks, run as this machine with its own key; writes go under FCPM_LAN_SCRATCH."""
+def lan_steps(m, ref, commit, lan, todo=None, keep_all=False):
+    """The tree's LAN checks (or todo), run as this machine with its own key; writes go under FCPM_LAN_SCRATCH."""
     lines, logs = [], {}
-    todo = checks_in(git(m, "show", "%s:%s" % (commit, lan), check=False).stdout)
+    if todo is None:
+        todo = checks_in(git(m, "show", "%s:%s" % (commit, lan), check=False).stdout)
     if not todo:
         return ["lan-result untested: no checks in %s" % lan], logs
     with tempfile.TemporaryDirectory(prefix="lan-") as tmp:
@@ -266,6 +276,7 @@ def lan_steps(m, ref, commit, lan):
                 n, word, time.time() - t0, code, hashlib.sha256(printed).hexdigest(), len(printed), name))
             if code != 0:
                 stopped = n
+            if code != 0 or keep_all:
                 logs["lan-%d" % n] = printed[-KEEP_LOG:]
     good = sum(1 for l in lines if l.split()[2] == "passed")
     ran = sum(1 for l in lines if l.split()[2] in ("passed", "failed"))
@@ -274,8 +285,10 @@ def lan_steps(m, ref, commit, lan):
     return lines, logs
 
 
-def run(full, checks, m, commit, tree, made, ordered=None, lan=None):
-    """Test one tree and return the signed proof's text and the failed steps' logs {name: bytes}."""
+def run(full, checks, m, commit, tree, made, ordered=None, lan=None, about=None, todo=None, lan_todo=None,
+        keep_all=False):
+    """Test one tree and return the signed proof's text and the failed steps' logs {name: bytes}. todo and
+    lan_todo stand in for the files' own lines (a pulse); keep_all keeps every step's output, a report."""
     started = time.time()
     runs = HOME / "runs"
     work = runs / ("%s-%d" % (tree[:12], int(started)))
@@ -286,6 +299,8 @@ def run(full, checks, m, commit, tree, made, ordered=None, lan=None):
     lines = [FORMAT, "repo " + full, "tree " + tree, "made " + made]
     if ordered:
         lines.append("ordered " + ordered)
+    if about:
+        lines.append(about)
     wf = git(m, "rev-parse", "-q", "--verify", "%s:%s" % (commit, checks), check=False).stdout.strip()
     main_wf = git(m, "rev-parse", "-q", "--verify", "refs/heads/main:" + checks, check=False).stdout.strip()
     lines.append("checks %s blob %s, %s" % (checks, wf or "none",
@@ -306,8 +321,9 @@ def run(full, checks, m, commit, tree, made, ordered=None, lan=None):
         for cmd in prep:
             if as_runner(*cmd, cwd=runs, env=env, stdout=subprocess.DEVNULL, timeout=600).returncode:
                 raise RuntimeError("could not make the checkout (%s)" % " ".join(cmd[:3]))
-        todo = checks_in(git(m, "show", "%s:%s" % (commit, checks)).stdout) if wf else []
-        if not todo:
+        if todo is None:
+            todo = checks_in(git(m, "show", "%s:%s" % (commit, checks)).stdout) if wf else []
+        if not todo and not lan_todo:
             raise RuntimeError("no checks in %s" % checks)
         stopped = None
         for n, (name, command) in enumerate(todo, 1):
@@ -329,15 +345,16 @@ def run(full, checks, m, commit, tree, made, ordered=None, lan=None):
             lines.append("step %d %s %.1fs exit %s sha256 %s %dB %s" % (n, word, took, code, digest, len(printed), name))
             if code != 0:
                 stopped = n
+            if code != 0 or keep_all:
                 logs["%d" % n] = printed[-KEEP_LOG:]
         ran = [l for l in lines if l.startswith("step ")]
         good = [l for l in ran if l.split()[2] == "passed"]
         result = "passed %d of %d" % (len(good), len(ran)) if len(good) == len(ran) else \
                  "failed at step %d, %d of %d passed" % (stopped, len(good), len(ran))
         # Then on the LAN, as this machine: recorded beside the result, never part of it.
-        if lan and not stopped:
+        if (lan or lan_todo) and not stopped:
             try:
-                more, lan_logs = lan_steps(m, ref, commit, lan)
+                more, lan_logs = lan_steps(m, ref, commit, lan, lan_todo, keep_all)
             except Exception as e:
                 more, lan_logs = ["lan-result untested: %s" % one_line(e)], {}
             lines += more
@@ -409,7 +426,7 @@ def say(*words):
     print(utc(), *words, flush=True)
 
 
-def prove(full, checks, m, main, tip=None, ordered=None, again=False, lan=None):
+def prove(full, checks, m, main, tip=None, ordered=None, again=False, lan=None, about=None):
     s = subject(m, main, tip)
     if not s:
         say(full, "collides:", ordered or tip, "(landing will say so; nothing to test)")
@@ -419,7 +436,7 @@ def prove(full, checks, m, main, tip=None, ordered=None, again=False, lan=None):
         return None
     say(full, "testing", tree[:12], made)
     started = utc()
-    text, logs = run(full, checks, m, commit, tree, made, ordered, lan)
+    text, logs = run(full, checks, m, commit, tree, made, ordered, lan, about)
     made_here = HOME / "made" / full / tree
     made_here.mkdir(parents=True, exist_ok=True)                       # kept here first: a failed push loses nothing
     (made_here / (started.replace("-", "").replace(":", "") + ".proof")).write_text(text)
@@ -428,16 +445,81 @@ def prove(full, checks, m, main, tip=None, ordered=None, again=False, lan=None):
     return text
 
 
+PULSE = 7 * 86400                    # main is proven again after a week, whether or not anything changed
+STATE = HOME / "state.json"           # each branch's tip last proven, and when each recurring line last ran
+
+
+def state(change=None):
+    try:
+        st = json.loads(STATE.read_text())
+    except (OSError, ValueError):
+        st = {}
+    if change:
+        change(st)
+        STATE.write_text(json.dumps(st, indent=1, sort_keys=True))
+    return st
+
+
+def branches(m):
+    """{name: tip} of the branches that may land: not main, the library's, retain/ or GitHub's copies."""
+    out = {}
+    for line in git(m, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads").stdout.splitlines():
+        name, tip = line.split()
+        if name in ("main", "library", "origin", "refs") or name.startswith(("retain/", "github/")):
+            continue
+        out[name] = tip
+    return out
+
+
+def newest(m, tree):
+    """When the newest proof of tree was made (epoch), or 0."""
+    stamps = [n.rsplit("/", 1)[-1].split(".")[0] for n in proven(m, tree)]
+    times = [datetime.datetime.strptime(t, "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc).timestamp()
+             for t in stamps if len(t) == 16]
+    return max(times, default=0)
+
+
+def pulse(full, checks, lan, m, main, now):
+    """The recurring lines of main's own checks files that are due, run on main as one proof under pulse/."""
+    last = state().get("pulse", {}).get(full, {})
+    def due(f):
+        text = git(m, "show", "%s:%s" % (main, f), check=False).stdout if f else ""
+        return [(name, cmd) for secs, name, cmd in checks_in(text, recurring=True) if now - last.get(name, 0) >= secs]
+    todo, lan_todo = due(checks), due(lan)
+    if not todo and not lan_todo:
+        return None
+    tree = git(m, "rev-parse", main + "^{tree}").stdout.strip()
+    names = [n for n, _ in todo + lan_todo]
+    say(full, "pulse", tree[:12], ", ".join(names))
+    started = utc()
+    text, logs = run(full, checks, m, main, tree, "pulse main %s" % main, lan=lan, todo=todo, lan_todo=lan_todo,
+                     keep_all=True)
+    keep(full, m, tree, text, logs, started, under="pulse/")
+    state(lambda st: st.setdefault("pulse", {}).setdefault(full, {}).update({n: now for n in names}))
+    return text
+
+
 def watch():
     me = hostname()
     lans = proves(me, column=2) or {}
+    now = time.time()
     for full, checks in (proves(me) or {}).items():
         m = mirror(full)
+        lan = lans.get(full)
         main = git(m, "rev-parse", "refs/heads/main").stdout.strip()
         for o in waiting(full):
             prove(full, checks, m, main, o["tip"], ordered="land %s %s by %s at %s" % (
-                o.get("branch"), o["tip"], o.get("holder", "?"), o.get("at", "?")), lan=lans.get(full))
-        prove(full, checks, m, main, lan=lans.get(full))
+                o.get("branch"), o["tip"], o.get("holder", "?"), o.get("at", "?")), lan=lan)
+        tree = git(m, "rev-parse", main + "^{tree}").stdout.strip()
+        prove(full, checks, m, main, lan=lan, again=bool(proven(m, tree)) and now - newest(m, tree) >= PULSE)
+        # Every branch that may land, once per tip, merged as landing would merge it.
+        seen = state().get("tips", {}).get(full, {})
+        for name, tip in branches(m).items():
+            if seen.get(name) == tip:
+                continue
+            prove(full, checks, m, main, tip, lan=lan, about="branch %s %s" % (name, tip))
+            state(lambda st: st.setdefault("tips", {}).setdefault(full, {}).update({name: tip}))
+        pulse(full, checks, lan, m, main, now)
 
 
 def proofs_of(repo, rev):
