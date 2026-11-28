@@ -24,3 +24,6 @@ gone      -                      code/AGENTS.md
 gone      -                      code/BAY2.md
 gone      -                      code/.claude/settings.json
 gone      -                      .local/bin/fcpm.cmd
+
+# This bay reaches the origin and the keychain by its own key, and that key is in the keychain.
+held      ../bay-keys.ps1        -
