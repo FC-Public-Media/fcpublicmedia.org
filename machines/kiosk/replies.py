@@ -60,7 +60,7 @@ SCHEMA = "fcpm.reply/v0"
 TRANSFER = "anecdote.transfer/v1"
 MAX_BYTES = 64 * 1024          # a reply is words; a file in a form is a longer bottle, for later
 SKEW = datetime.timedelta(days=1)   # `issued` may be this far from our clock: phones drift, bottles wait
-AGELESS = {"wizard:site+answers"}  # a form's answers are good however long they were kept; only a future `issued` is held
+AGELESS = {"wizard:site+answers", "wizard:keys+birth"}  # a form's answers are good however long they were kept; only a future `issued` is held
 NONCES_KEPT = 5000
 HELMS = pathlib.Path(os.environ.get("FCPM_HELMS") or ROOT / "machines" / "helms.yml")   # FCPM_HELMS: a test's own map
 ROUTE_TIMEOUT = 10
@@ -586,28 +586,39 @@ def deploy_reply(reply, meta):
     return None, "deploy of %s started (%s)" % (full[:7], DEPLOY_LOG)
 
 
-# ---- a machine's newborn key (wizard:keys+birth), lodged at the keystore's helm for a board wizard to grant ----
+# ---- a machine's newborn key (wizard:keys+birth), put in the keychain by the keystore's helm ----
 
-PETITIONS = "petitions"
 KEY_LINE = re.compile(r"(ssh-ed25519|sk-ssh-ed25519@openssh\.com) [A-Za-z0-9+/]{40,}={0,2}( [^\n]*)?")
 
 
+class Waiting(Exception):
+    """A wizard that cannot finish yet: its bottle stays in the inbox for the next pass."""
+
+
+def keychain_put(group, key, value):
+    """Through the keychain's door (machines/keychain/door) by this helm's own holder key."""
+    to = os.environ.get("FCPM_KEYCHAIN_SSH", "fcpm-keychain")
+    try:
+        done = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", to, "put", group, key],
+                              input=value, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise Waiting("for the keychain, which did not answer (%s)" % exc)
+    said = (done.stdout or done.stderr).strip().removeprefix("door: ")
+    if done.returncode:
+        raise Waiting("for the keychain, which did not take it: %s" % (said or "no answer"))
+    return said
+
+
 def birth_reply(reply, meta):
-    """{job, host, key}: a machine's own key, born there (machines/keys birth). Lodged here, never granted: a
-    grant is a board wizard's, by the keystore (docs/keystore.md). One file a petition, petitions/<nonce>.json."""
+    """{job, host, key}: a machine's own key, born there (machines/keys birth), put in the keychain as `birth <job>`."""
     key = str(reply.get("key") or "").strip()
     if not KEY_LINE.fullmatch(key):
         return "key: one public key line (ssh-ed25519)"
     job = str(reply.get("job") or "")
     if not re.fullmatch(r"[a-z0-9-]+", job) or not (ROOT / "machines" / job / "PROFILE.md").is_file():
         return "job: %r is no profile in machines/" % job
-    nonce = re.sub(r"[^A-Za-z0-9_-]", "", str(reply.get("nonce")))[:64]
-    folder = STATE / PETITIONS
-    folder.mkdir(parents=True, exist_ok=True)
-    petition = {"job": job, "host": str(reply.get("host") or ""), "key": key, "issued": reply.get("issued"),
-                "at": reply.get("at"), "trust": (meta or {}).get("trust"), "lodged": now().isoformat(timespec="seconds")}
-    (folder / ("%s.json" % nonce)).write_text(json.dumps(petition, indent=1) + "\n", encoding="utf-8")
-    return None, "lodged for the keystore: %s's key from %s (%s/%s.json)" % (job, petition["host"] or "?", PETITIONS, nonce)
+    said = keychain_put("birth", job, key + "\n")
+    return None, "in the keychain: %s's key from %s (%s)" % (job, reply.get("host") or "?", said)
 
 
 # ---- an ask of the library (wizard:library+ask, +urgent), set down in the library's inbox at its helm ----
@@ -776,7 +787,15 @@ def take():
         elif reply is None:
             verdict, why = "held", meta
         else:
-            res = examine(reply, meta)
+            try:
+                res = examine(reply, meta)
+            except Waiting as exc:
+                if name not in _waiting:
+                    _waiting.add(name)
+                    log({"name": name, "waiting": "keychain", "why": str(exc)})
+                    out.append((name, "waiting", str(exc)))
+                continue
+            _waiting.discard(name)
             if isinstance(res, tuple):
                 verdict, why = "applied", res[1]
             else:

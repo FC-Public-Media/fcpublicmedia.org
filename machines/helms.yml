@@ -8,7 +8,7 @@ helms:
   digitization:
     letter: D
     at: http://digitization.local
-    holds: [wizard:site+deploy, wizard:keys+birth, wizard:seat+run]   # keys+birth: the keystore starts here (docs/keystore.md)
+    holds: [wizard:site+deploy, wizard:keys+birth, wizard:seat+run]   # keys+birth: this helm puts it in the keychain (docs/keystore.md)
   production:
     letter: "1"
     called: bay 1

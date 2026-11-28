@@ -278,9 +278,8 @@ network, like `kiosk+host`, being there is the authority.
 
 ### wizard:keys+birth
 
-A machine's own petition, not a person's: `fcpm keys birth` sets it down once at the machine's own helm,
-which passes it to the keystore's (digitization's, in `helms.yml`). A board wizard does not make
-this one; a board wizard grants it (docs/keystore.md, Birth):
+A machine's own reply, not a person's: `fcpm keys birth` sets it down at the machine's own helm,
+which passes it to the keystore's (digitization's, in `helms.yml`):
 
 ```json
 {"schema": "fcpm.reply/v0", "wizard": "wizard:keys+birth", "at": "6b2b5b7", "job": "editing-bay-2",
@@ -288,7 +287,8 @@ this one; a board wizard grants it (docs/keystore.md, Birth):
  "issued": "2026-11-10T01:12:00-07:00", "nonce": "…", "sig": null}
 ```
 
-Applying it is lodging it, never granting it: `petitions/<nonce>.json` beside the replies. Held: a
+Applying it is putting the key in the keychain as `birth <job>`, through its door by the helm's own
+holder key. While the keychain does not take it, it waits in the inbox and is tried each pass. Held: a
 `key` that is not one ssh-ed25519 public line, or a `job` with no profile in `machines/`.
 
 ### wizard:library+ask, wizard:library+urgent

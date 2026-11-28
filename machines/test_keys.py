@@ -176,48 +176,68 @@ class Keys(unittest.TestCase):
                     FCPM_BIRTH_HELM="http://127.0.0.1:9")                # nothing answers: never this machine's helm
         self.assertIn("wears no job", keys("birth", FCPM_WEARS="", **home).stderr)
         first = keys("birth", FCPM_WEARS="editing-bay-2", **home)
-        self.assertEqual(first.returncode, 0, first.stderr)
         pub = (self.tmp / ".ssh" / "fcpm-editing-bay-2.pub").read_text().strip()
         self.assertTrue(pub.startswith("ssh-ed25519 ") and " fcpm editing-bay-2 " in pub, pub)
         self.assertIn(pub, first.stdout)
         self.assertNotIn("PRIVATE KEY", first.stdout)
+        self.assertEqual(first.returncode, 1)
+        self.assertIn("NOT in the keychain: this machine's helm", first.stdout)
         again = keys("birth", FCPM_WEARS="editing-bay-2", **home)
         self.assertNotIn("keys: made", again.stdout)                      # once: a second run shows the same key
         self.assertIn(pub, again.stdout)
-        self.assertIn("Not lodged yet", again.stdout)
         (self.tmp / ".ssh" / "fcpm-editing-bay-2").unlink()
         self.assertIn("private half is not", keys("birth", FCPM_WEARS="editing-bay-2", **home).stderr)
 
-    def test_birth_lodges_its_petition_at_its_own_helm_once(self):
+    def helm(self, answers):
+        """A helm that keeps every POST /drop as `n<count>` and answers GET /drop/<name> from answers[name]."""
         kept = []
 
         class Helm(http.server.BaseHTTPRequestHandler):
-            def do_POST(self):
-                kept.append((self.path, json.loads(self.rfile.read(int(self.headers["Content-Length"])))))
-                body = json.dumps({"kept": "20261110-000000.000001"}).encode()
+            def send(self, said):
+                body = json.dumps(said).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
 
+            def do_POST(self):
+                kept.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                self.send({"kept": "n%d" % len(kept)})
+
+            def do_GET(self):
+                said = answers.get(self.path.rsplit("/", 1)[-1], [{"state": None}])
+                self.send(said.pop(0) if len(said) > 1 else said[0])
+
             def log_message(self, *args):
                 pass
 
-        helm = http.server.HTTPServer(("127.0.0.1", 0), Helm)
-        threading.Thread(target=helm.serve_forever, daemon=True).start()
-        self.addCleanup(helm.shutdown)
+        server = http.server.HTTPServer(("127.0.0.1", 0), Helm)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        return "http://127.0.0.1:%d" % server.server_port, kept
+
+    def test_birth_ends_with_its_key_in_the_keychain(self):
+        keystore, _ = self.helm({"far1": [{"state": "inbox", "why": ""},
+                                          {"state": "applied", "why": "in the keychain: editing-bay-2's key from BAY2 (birth editing-bay-2 sealed)"}],
+                                 "far2": [{"state": "held", "why": "job: 'editing-bay-2' is no profile in machines/"}]})
+        own, kept = self.helm({"n1": [{"state": "routed", "why": "to digitization's helm, kept there as far1"}],
+                               "n2": [{"state": "routed", "why": "to digitization's helm, kept there as far2"}]})
         home = dict(HOME=str(self.tmp), USERPROFILE=str(self.tmp), FCPM_BIRTH_FILE="1", FCPM_WEARS="editing-bay-2",
-                    FCPM_BIRTH_HELM="http://127.0.0.1:%d" % helm.server_port)
+                    FCPM_BIRTH_HELM=own, FCPM_BIRTH_WAIT="0.2",
+                    FCPM_BIRTH_HELMS=json.dumps({"digitization": {"at": keystore, "holds": ["wizard:keys+birth"]}}))
         first = keys("birth", **home)
-        self.assertIn("Lodged with the keystore", first.stdout, first.stderr)
-        [(path, petition)] = kept
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        self.assertIn("In the keychain: editing-bay-2's key from BAY2", first.stdout)
         pub = (self.tmp / ".ssh" / "fcpm-editing-bay-2.pub").read_text().strip()
-        self.assertEqual(path, "/drop")
-        self.assertEqual((petition["schema"], petition["wizard"], petition["job"], petition["key"]),
+        [sent] = kept
+        self.assertEqual((sent["schema"], sent["wizard"], sent["job"], sent["key"]),
                          ("fcpm.reply/v0", "wizard:keys+birth", "editing-bay-2", pub))
-        self.assertTrue(petition["nonce"] and petition["issued"])
-        self.assertIn("already", keys("birth", **home).stdout)
-        self.assertEqual(len(kept), 1)                                # once: a second run sets nothing down
+        self.assertIn("In the keychain already", keys("birth", **home).stdout)
+        self.assertEqual(len(kept), 1)                                # once it is there, nothing is sent again
+        (self.tmp / ".ssh" / "fcpm-editing-bay-2.keychain").unlink()
+        turned = keys("birth", **home)
+        self.assertEqual(turned.returncode, 1)
+        self.assertIn("NOT in the keychain: the keystore's helm turned it away: job:", turned.stdout)
 
 
 if __name__ == "__main__":
