@@ -1,4 +1,4 @@
-# RUNNABLES: what this repository's own tools claim to do, one verb per line, at its narrowest
+# CLAIMS: what this repository's own tools claim to do, one verb per line, at its narrowest
 # reusable shape. A claim grants nothing; a profile's GRANTS answers it. See docs/station.md.
 # Plain text, because machines/runnables reads it in Git Bash on a bay with no Python.
 

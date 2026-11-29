@@ -23,7 +23,7 @@ set -u
 # This machine's retain/<profile> worktree in its library (machines/library.py): where its proofs are kept.
 retained() { printf '%s\n' "${FCPM_LIBRARY:-$HOME/code/library}/retain"; }
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-CLAIMS="$ROOT/machines/RUNNABLES"
+CLAIMS="$ROOT/machines/CLAIMS"
 cd "$ROOT" || exit 1
 
 # Where runnables live.
@@ -32,7 +32,7 @@ discover() {
   while IFS= read -r f; do
     case "$f" in
       *.py|*.ps1|*.sh) echo "$f" ;;
-      *.md|*.yml|*.yaml|*.json|*.log|*.txt|*/names|*/RUNNABLES|*/GRANTS|*/MANIFEST) ;;
+      *.md|*.yml|*.yaml|*.json|*.log|*.txt|*/names|*/CLAIMS|*/GRANTS|*/MANIFEST) ;;
       *) [ "$(head -c2 "$f" 2>/dev/null)" = '#!' ] && echo "$f" ;;
     esac
   done | sort -u
@@ -284,7 +284,7 @@ case "$cmd" in
       deps="$deps${deps:+;}$d@$db"
     done
     run=$(claims | awk -F'|' -v h="$h" '$1 == h { print $2; exit }')
-    [ -n "$run" ] || { echo "prove: $h claims nothing (machines/RUNNABLES)" >&2; exit 2; }
+    [ -n "$run" ] || { echo "prove: $h claims nothing (machines/CLAIMS)" >&2; exit 2; }
     prefix=$(sed -e 's/#.*$//' "$G" | awk -v r="$run" '$1 == "runner" && $2 == r && $3 == "Bash" { for (i = 4; i <= NF; i++) printf "%s ", $i; exit }')
     lad=$(printf '%s' "${LOCALAPPDATA:-}" | tr '\\' '/'); prefix=$(printf '%s' "$prefix" | sed "s|{LOCALAPPDATA}|$lad|g")
     state() {

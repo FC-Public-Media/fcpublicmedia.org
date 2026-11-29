@@ -1,4 +1,4 @@
-# GRANTS: the kiosk's answer to ../RUNNABLES, compiled by `machines/runnables compile kiosk`. DRAFT.
+# GRANTS: the kiosk's answer to ../CLAIMS, compiled by `machines/runnables compile kiosk`. DRAFT.
 # A widening lands only by a merged PR; an `allow` reaches settings only for a proven holder.
 # Lines: checkout <path> | runner <run> <tool> [prefix...] (first per run is canonical) | narrow | host
 

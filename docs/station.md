@@ -150,11 +150,11 @@ the committed file in the mirror, never a copy that could drift from it.
 | layer | says | where | written by |
 |---|---|---|---|
 | census | every runnable this checkout carries, and its blob | `machines/runnables`, printed | nobody |
-| claim | per verb: its narrowest shape, and what it touches | `machines/RUNNABLES` | the tool's author |
+| claim | per verb: its narrowest shape, and what it touches | `machines/CLAIMS` | the tool's author |
 | proof | this holder, at this blob, does what it claims here | `runnables.proven` on the library's `retain/<profile>` | `machines/runnables prove` |
 | answer | what this crew may run without asking | `machines/<profile>/GRANTS` | the crew, by merged PR |
 
-A `RUNNABLES` line is `holder | run | shape | class | says`; `run` is `sh` (Git Bash), `python` or
+A `CLAIMS` line is `holder | run | shape | class | says`; `run` is `sh` (Git Bash), `python` or
 `powershell`; `shape` follows the holder on the command line (` *`: any further arguments, `-`:
 none). Classes, with their default answer: `read` (changes nothing) and `inside` (writes only in the
 checkout) allow; `outside` (the host, the depot) and `desk` (a person or an administrator) ask;
