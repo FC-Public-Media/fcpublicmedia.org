@@ -92,7 +92,11 @@ def births():
 
 
 def seed():
-    """A job not yet born here is born as KEYHOLDERS on the origin's main already holds it: a key we trust."""
+    """A job not yet born here is born as KEYHOLDERS on the origin's main already holds it: a key we trust. Every
+    born key here is readable by the origin's door, whenever it was born."""
+    for pub in BIRTHS.glob("*.pub") if BIRTHS.is_dir() else []:
+        if pub.stat().st_mode & 0o777 != 0o644:
+            os.chmod(pub, 0o644)
     listed = subprocess.run(["git", "-c", f"safe.directory={LEDGERS}", "-C", LEDGERS, "show", "main:machines/origin/KEYHOLDERS"],
                             capture_output=True, text=True).stdout
     for line in listed.splitlines():
