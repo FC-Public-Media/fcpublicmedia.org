@@ -11,7 +11,7 @@ pushed to, main included: main is ours, and in one that lives on GitHub (it has 
 intake merges GitHub's main into it and relay carries it out; only `github/*` is intake's alone
 (door-hooks/pre-receive). The repositories themselves refuse rewriting and deleting: only intake lets a
 branch go, once main holds it. `init <owner>/<repo>`
-makes a new one, and only the secretary's office may. `dev on|off|status` is the LAN's dev switch (intake
+makes a new one, any keyholder's, its maker kept in its description and the log. `dev on|off|status` is the LAN's dev switch (intake
 asks GitHub on its ten-minute beat while on, weekly while off), and `relay on|off|status` the origin's mode (on:
 what is pushed here is carried out to GitHub on intake's pass; off: LAN-only, it waits here), any
 keyholder's. `hear main` answers with one line when any repository's main next moves (a push, or intake),
@@ -51,7 +51,6 @@ SWITCHES = {"dev": DEV, "relay": ORIGIN / ".intake/relay"}
 HEARD = (ORIGIN / ".door/actions.ndjson", ORIGIN / ".intake/actions.ndjson")
 HEAR_FOR = 300                          # seconds `hear main` waits before it answers with nothing
 TYPES = {"ssh-ed25519", "sk-ssh-ed25519@openssh.com", "ecdsa-sha2-nistp256", "sk-ecdsa-sha2-nistp256@openssh.com"}
-MAKERS = {"secretary"}
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 VERBS = {"git-upload-pack": "fetch", "git-upload-archive": "fetch", "git-receive-pack": "push"}
 
@@ -237,8 +236,6 @@ def serve(office, holder):
         refuse(f"{words[1]!r} is not owner/repo", asked=asked, **who)
     repo = ORIGIN / full
     if verb == "init":
-        if office not in MAKERS:
-            refuse(f"making a repository is the {' or '.join(sorted(MAKERS))}'s to do", verb=verb, repo=full, **who)
         if repo.exists():
             refuse(f"{full} is already here", verb=verb, repo=full, **who)
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(repo)], check=True)

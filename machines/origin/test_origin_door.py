@@ -114,18 +114,16 @@ class Door(unittest.TestCase):
         run = self.git("push", "-q", "--force", "origin", "HEAD:main", cwd=work, check=False)
         self.assertNotEqual(run.returncode, 0)
 
-    def test_only_the_secretary_makes_a_repository(self):
-        run = subprocess.run([self.env["GIT_SSH_COMMAND"], "door", "init", "FC-Public-Media/new"],
-                             env=self.env, capture_output=True, text=True)
-        self.assertNotEqual(run.returncode, 0)
-        self.assertFalse((self.origin / "FC-Public-Media/new").exists())
-        self.as_office("secretary", "Autumn")
+    def test_any_keyholder_makes_a_repository(self):
         run = subprocess.run([self.env["GIT_SSH_COMMAND"], "door", "init", "FC-Public-Media/new"],
                              env=self.env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         made = self.origin / "FC-Public-Media/new"
         self.assertEqual(self.git("-C", str(made), "config", "receive.denyDeletes").stdout.strip(), "true")
-        self.assertIn("secretary (Autumn)", (made / "description").read_text())
+        self.assertIn("made by the", (made / "description").read_text())
+        again = subprocess.run([self.env["GIT_SSH_COMMAND"], "door", "init", "FC-Public-Media/new"],
+                               env=self.env, capture_output=True, text=True)
+        self.assertNotEqual(again.returncode, 0)
 
     def test_any_keyholder_flips_dev_and_it_is_logged(self):
         door = lambda *a: subprocess.run([self.env["GIT_SSH_COMMAND"], "door", "dev", *a],
