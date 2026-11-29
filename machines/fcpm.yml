@@ -165,6 +165,12 @@ verbs:
     windows: "machines/production/image.py"
     linux: "not: Windows gear (the bay's GPU)"
 
+  - verb: landing
+    args: "[status]"
+    says: "the landing as a library branch: each take's .scopes into retain/landing, for the Helm's search"
+    windows: "not: the landing is digitization's"
+    linux: "machines/digitization/landing-scopes"
+
   - verb: helm
     args: "[status|grant]"
     says: "this bay's helm, which takes what a peer helm passes it (grant is an administrator's)"
