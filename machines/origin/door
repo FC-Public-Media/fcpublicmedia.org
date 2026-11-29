@@ -11,7 +11,8 @@ pushed to, main included: main is ours, and in one that lives on GitHub (it has 
 intake merges GitHub's main into it and relay carries it out; only `github/*` is intake's alone
 (door-hooks/pre-receive). The repositories themselves refuse rewriting and deleting: only intake lets a
 branch go, once main holds it. `init <owner>/<repo>`
-makes a new one, any keyholder's, its maker kept in its description and the log. `dev on|off|status` is the LAN's dev switch (intake
+makes a new one, any keyholder's, and so does a first push to a new name; its maker is kept in its description
+and the log. `dev on|off|status` is the LAN's dev switch (intake
 asks GitHub on its ten-minute beat while on, weekly while off), and `relay on|off|status` the origin's mode (on:
 what is pushed here is carried out to GitHub on intake's pass; off: LAN-only, it waits here), any
 keyholder's. `hear main` answers with one line when any repository's main next moves (a push, or intake),
@@ -235,20 +236,24 @@ def serve(office, holder):
     if full is None:
         refuse(f"{words[1]!r} is not owner/repo", asked=asked, **who)
     repo = ORIGIN / full
-    if verb == "init":
-        if repo.exists():
-            refuse(f"{full} is already here", verb=verb, repo=full, **who)
+    def make():
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(repo)], check=True)
         for key in ("receive.denyNonFastForwards", "receive.denyDeletes"):
             subprocess.run(["git", "-C", str(repo), "config", key, "true"], check=True)
         (repo / "description").write_text(f"{full}, made by the {office} ({holder})\n")
-        record(verb=verb, repo=full, **who)
+        record(verb="init", repo=full, **who)
+    if verb == "init":
+        if repo.exists():
+            refuse(f"{full} is already here", verb=verb, repo=full, **who)
+        make()
         print(f"origin: made {full}")
         return
     if verb not in VERBS:
         refuse(f"{verb!r} is not something this door does", asked=asked, **who)
     if not (repo / "HEAD").is_file():
-        refuse(f"there is no {full} here", verb=VERBS[verb], repo=full, **who)
+        if VERBS[verb] != "push" or repo.exists():
+            refuse(f"there is no {full} here", verb=VERBS[verb], repo=full, **who)
+        make()                         # a push to a new name makes it: the first push is the making
     github = subprocess.run(["git", "-C", str(repo), "config", "remote.github.url"],
                             capture_output=True, text=True).stdout.strip()
     if VERBS[verb] == "fetch":

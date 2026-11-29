@@ -70,6 +70,21 @@ class Door(unittest.TestCase):
         self.assertEqual((push["office"], push["holder"], push["ok"]), ("technology", "Tester", True))
         self.assertEqual(push["moved"]["refs/heads/main"], [None, head])
 
+    def test_a_first_push_to_a_new_name_makes_it(self):
+        work = self.tmp / "fresh"
+        self.git("init", "-q", "-b", "main", str(work))
+        self.commit(work, "first")
+        self.git("push", "-q", "door:Anyone/never-thought-of", "HEAD:main", cwd=work)
+        made = self.origin / "Anyone/never-thought-of"
+        self.assertEqual(self.git("-C", str(made), "rev-parse", "main").stdout.strip(),
+                         self.git("rev-parse", "HEAD", cwd=work).stdout.strip())
+        self.assertEqual(self.git("-C", str(made), "config", "receive.denyNonFastForwards").stdout.strip(), "true")
+        self.assertIn("made by the technology (Tester)", (made / "description").read_text())
+        self.assertEqual([r["verb"] for r in self.log()][-2:], ["init", "push"])
+        fetched = self.git("ls-remote", "door:Nobody/missing", check=False)
+        self.assertNotEqual(fetched.returncode, 0)
+        self.assertFalse((self.origin / "Nobody/missing").exists())
+
     def test_main_of_a_repository_on_github_is_ours_and_github_main_is_intakes(self):
         work = self.clone("FC-Public-Media/hub")
         self.commit(work, "x")
