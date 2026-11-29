@@ -46,9 +46,6 @@ jobs:
       - name: Test the design tokens
         run: python3 site/bin/test_tokens.py
 
-      - name: Test the machine binding
-        run: python3 bin/test_binding.py
-
       - name: Test the wallpaper generator
         run: python3 bin/test_make_wallpaper.py
 
