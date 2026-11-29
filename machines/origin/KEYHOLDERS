@@ -10,3 +10,4 @@ workstation   digitization  ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDL8JGISv1fAIISO
 workstation   production    ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbnnl8hHoRAgfdZlABmQPfdvuLDbfxQjumNfCupdHkw  2026-11-28
 machine       dj            ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEnuJHjgXU2MPTC0OrqQtDO6LWPyA3MqyT66jtAv4/wH  2026-11-24
 machine       bounce        ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM956MKfUTJ5xul/pr5TbJE0nG4PXMJGTLefjDxTkgqb  2026-11-24
+machine       editing-bay-2 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFH+qRqGtHSJs4bTDOHkA6z2nu2XC9PFFSYrOhwqbvME  2026-11-28
