@@ -131,6 +131,14 @@ class Door(unittest.TestCase):
         other = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFH+qRqGtHSJs4bTDOHkA6z2nu2XC9PFFSYrOhwqbvME impostor\n"
         self.assertEqual(self.door("keeper", "digitization", "put birth production", other).returncode, 3)
         self.assertEqual(self.door("keeper", "digitization", "put birth production", trusted + " BAY1\n").returncode, 0)
+        # A merge that changes the job's line is how its key changes: the born key follows main on the next pass.
+        rotated = " ".join(other.split()[:2])
+        (repo / "machines/origin/KEYHOLDERS").write_text(f"workstation production {rotated} x\n")
+        for a in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "rotated"]):
+            subprocess.run(["git", "-C", str(repo), *a], check=True)
+        subprocess.run([sys.executable, str(DOOR), "keys"], env=self.env, check=True, capture_output=True)
+        self.assertEqual((self.tmp / "births/production.pub").read_text(), rotated + "\n")
+        self.assertEqual(oct((self.tmp / "births/production.pub").stat().st_mode & 0o777), "0o644")
 
     def test_a_birth_for_a_machine_main_expects_comes_in(self):
         self.made()

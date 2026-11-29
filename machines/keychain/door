@@ -92,7 +92,8 @@ def births():
 
 
 def seed():
-    """A job not yet born here is born as KEYHOLDERS on the origin's main already holds it: a key we trust. Every
+    """Each job's born key is its line in KEYHOLDERS on the origin's main: born as that key when the job has none
+    here yet, and following it when a merge changes it (machines/kiosk/replies.py asks for that merge). Every
     born key here is readable by the origin's door, whenever it was born."""
     for pub in BIRTHS.glob("*.pub") if BIRTHS.is_dir() else []:
         if pub.stat().st_mode & 0o777 != 0o644:
@@ -101,10 +102,14 @@ def seed():
                             capture_output=True, text=True).stdout
     for line in listed.splitlines():
         w = line.split("#", 1)[0].split()
-        if len(w) >= 4 and w[2] in TYPES and not (BIRTHS / f"{w[1]}.pub").exists() and expected(w[1]):
-            BIRTHS.mkdir(parents=True, exist_ok=True)
-            (BIRTHS / f"{w[1]}.pub").write_text(f"{w[2]} {w[3]}\n")
-            os.chmod(BIRTHS / f"{w[1]}.pub", 0o644)     # a public half: the origin's door reads it as git
+        if len(w) < 4 or w[2] not in TYPES or not expected(w[1]):
+            continue
+        pub = BIRTHS / f"{w[1]}.pub"
+        if pub.exists() and pub.read_text().split()[:2] == w[2:4]:
+            continue
+        BIRTHS.mkdir(parents=True, exist_ok=True)
+        pub.write_text(f"{w[2]} {w[3]}\n")
+        os.chmod(pub, 0o644)     # a public half: the origin's door reads it as git
 
 
 def keys():

@@ -274,10 +274,15 @@ class Helms(unittest.TestCase):
         def changed(group, name, value):
             raise replies.Refused("%s was born already with another key; a new one is a change of identity" % name)
         replies.keychain_put = changed
+        asked = []
+        saved_ask = replies.ask_rotation
+        replies.ask_rotation = lambda job, key, host: asked.append((job, host)) or "keys/editing-bay-2-x"
+        self.addCleanup(setattr, replies, "ask_rotation", saved_ask)
         replies.drop(birth(key))
         [(_, verdict, why)] = replies.take()
-        self.assertEqual((verdict, why), ("held", "not let in: editing-bay-2 was born already with another key; "
-                                                  "a new one is a change of identity"))
+        self.assertEqual(verdict, "applied")
+        self.assertIn("waits on its merge (branch keys/editing-bay-2-x", why)
+        self.assertEqual(asked, [("editing-bay-2", "BAY2")])
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ Test the post-receive hook: python3 machines/digitization/test_post_receive.py
 Test the proofs: python3 machines/test_proof.py
 Test the relay's door: python3 machines/broadcast/test_relay_door.py
 Test the replies: python3 machines/kiosk/test_replies.py
+Test a key changed by merge: python3 machines/kiosk/test_key_rotation.py
 Test the flat scopes: python3 machines/test_scopes.py
 Test the seats: python3 machines/digitization/test_seats.py
 Test the model spread: python3 machines/digitization/test_spread.py
