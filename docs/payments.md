@@ -34,7 +34,6 @@ booking bills somebody twice.
 | `pk_live_…` / `pk_test_…` | Yes | `site/_data/payments.yml` `stripe.publishable_key` | Starts a payment |
 | `PUBLIC_STRIPE_API_KEY` (`rk_live_…`, `rk_test_…`) | No | digitization's keychain → Cloudflare secret | Write Checkout Sessions only |
 | `STAFF_STRIPE_API_KEY` (`rk_live_…`) | No | The staff member's shell | Read and write subscriptions and prices |
-| `SYNC_STRIPE_API_KEY` (`rk_live_…`) | No | digitization's keychain, `stripe-sync` | Read products and prices only |
 | `sk_live_…` | No | Not used | |
 
 - The prefix names who makes the key act. `/checkout` authenticates nobody, so a stranger triggers
@@ -56,12 +55,10 @@ The membership tiers are Stripe's. A tier is an active, yearly, recurring Price 
 `membership:<slug>`, on an active Product; the Product's name is what the tile says. Anything else in
 the account (donations, Booqable's own) is ignored.
 
-Until Stripe holds the prices, `python3 site/bin/sync-tiers.py --catalog <site-worker>/src/prices.js` writes
-them from what `/checkout` actually charges, so the page and the charge agree. Once it does,
-`keys run stripe-sync -- python3 site/bin/sync-tiers.py` writes them, cheapest first, to
-`site/_data/tiers.json` (`sku`, `name`, `amount` in cents, `currency`, `price` as printed); commit it.
-Run by hand after a tier changes in Stripe, like the calendar: a pull, never a live call from the page.
-With no tier found it writes nothing and exits 1, so a wrong key never empties `/join/`; with no
+`python3 site/bin/sync-tiers.py --catalog <site-worker>/src/prices.js` writes them from what `/checkout`
+actually charges, so the page and the charge agree, cheapest first, to `site/_data/tiers.json` (`sku`, `name`, `amount` in cents, `currency`, `price` as printed); commit it.
+Run by hand after the site-worker's prices change, like the calendar: a pull, never a live call from the page.
+With no tier found it writes nothing and exits 1, so a wrong file never empties `/join/`; with no
 `tiers.json`, `/join/` shows no tier grid. The nonprofit price on each tile is
 `fcpm.membership.nonprofit_rate` in `site/_config.yml`, to the dollar.
 
