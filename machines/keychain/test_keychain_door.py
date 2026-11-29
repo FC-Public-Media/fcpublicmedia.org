@@ -86,6 +86,18 @@ class Door(unittest.TestCase):
         self.assertNotIn("identity-old", self.door("keeper", "digitization", "list").stdout)
         self.assertNotEqual(self.door("keeper", "digitization", "drop identity-old ssh").returncode, 0)
 
+    def test_an_identity_no_line_vouches_for_is_dropped(self):
+        self.made()
+        kept = self.door("keeper", "digitization", "mint ssh dj").stdout.split("\n")[0]
+        gone = self.door("keeper", "digitization", "mint ssh production").stdout.split("\n")[0]
+        self.assertTrue(kept.startswith("ssh-ed25519") and gone.startswith("ssh-ed25519"), (kept, gone))
+        with open(self.tmp / "HOLDERS", "a") as f:
+            f.write("machine dj %s x\n" % " ".join(kept.split()[:2]))
+        subprocess.run([sys.executable, str(DOOR), "keys"], env=self.env, check=True, capture_output=True)
+        held = self.door("keeper", "digitization", "list").stdout
+        self.assertIn("identity-dj", held)
+        self.assertNotIn("identity-production", held)
+
     def test_mint_lodges_a_secret_identity(self):
         self.made()
         done = self.door("keeper", "digitization", "mint ssh editing-bay-2")

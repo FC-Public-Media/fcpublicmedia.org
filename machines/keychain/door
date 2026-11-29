@@ -113,12 +113,32 @@ def seed():
         os.chmod(pub, 0o644)     # a public half: the origin's door reads it as git
 
 
+def prune(held):
+    """An identity minted here that no line vouches for (HOLDERS, KEYHOLDERS on main, a born key) is dropped:
+    taking its line out is how it is revoked."""
+    listed = subprocess.run(["git", "-c", f"safe.directory={LEDGERS}", "-C", LEDGERS, "show", "main:machines/origin/KEYHOLDERS"],
+                            capture_output=True, text=True).stdout
+    vouched = {k for _, _, k in held} | {" ".join(w[2:4]) for w in (l.split("#", 1)[0].split() for l in listed.splitlines())
+                                          if len(w) >= 4 and w[2] in TYPES}
+    for pub in sorted((STORE / "public").glob("*.pub")) if (STORE / "public").is_dir() else []:
+        if " ".join(pub.read_text().split()[:2]) in vouched:
+            continue
+        group = f"identity-{pub.stem}"
+        for key in ("ssh", "ssh.pub"):
+            shutil.rmtree(slot(group, key), ignore_errors=True)
+        if (STORE / "held" / group).is_dir() and not any((STORE / "held" / group).iterdir()):
+            (STORE / "held" / group).rmdir()
+        pub.unlink()
+        note("keys", "pass", verb="drop", group=group, why="no line vouches for it")
+
+
 def keys():
     named = "" if PRIMARY else f"FCPM_KEYCHAIN_NAME={CHAIN} "
     held = holders()
     if PRIMARY:
         seed()
         held += [b for b in births() if b[2] not in {k for _, _, k in held}]
+        prune(held)
     lines = [f'command="{named}python3 -I {HERE / "door"} serve {o} {h}",restrict {k}' for o, h, k in held]
     old = AUTHORIZED.read_text().splitlines() if AUTHORIZED.exists() else []
     kept, inside = [], False
