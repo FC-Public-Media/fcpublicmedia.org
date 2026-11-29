@@ -16,6 +16,7 @@ What a holder may ask (`ssh keys@HOST <verb> ...`):
     get GROUP KEY                 the value, to the holder it is for; only while open
     mint ssh FOR [protected]      a new ssh identity for FOR: its private half lodged as a secret for FOR,
                                   the public half printed (and the private one too, if protected)
+    drop GROUP KEY                every version of a key, gone: a keeper's
     init | unlock                 the passphrase on stdin; a keeper's
     lock                          a keeper's
     backup                        the whole keychain as a tar on stdout, all of it ciphertext but the salt: a keeper's
@@ -365,6 +366,17 @@ def serve(office, holder):
         return print(f"door: {args[0]} {args[1]} {'held already' if said == 'same' else 'sealed'}")
     if verb == "get" and len(args) == 2:
         return get(args[0], args[1], office, holder)
+    if verb == "drop" and len(args) == 2:
+        if not keeper:
+            sys.exit("door: dropping a key is a keeper's")
+        where = slot(args[0], args[1])
+        if not where.is_dir():
+            sys.exit(f"door: no {args[0]} {args[1]} here")
+        shutil.rmtree(where)
+        if not any(where.parent.iterdir()):
+            where.parent.rmdir()
+        note(office, holder, verb="drop", group=args[0], key=args[1])
+        return print(f"door: {args[0]} {args[1]} dropped")
     if verb == "mint" and len(args) in (2, 3) and args[0] == "ssh" and args[2:] in ([], ["protected"]):
         if not keeper:
             sys.exit("door: minting is a keeper's")

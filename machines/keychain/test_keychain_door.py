@@ -77,6 +77,15 @@ class Door(unittest.TestCase):
         self.door("keeper", "digitization", "put cloudflare TOKEN", "abd")
         self.assertIn("v2", self.door("keeper", "digitization", "list").stdout)
 
+    def test_a_keeper_drops_a_key(self):
+        self.made()
+        self.door("keeper", "digitization", "put identity-old ssh secret production", "private")
+        self.assertEqual(self.door("machine", "production", "drop identity-old ssh").returncode, 1)
+        done = self.door("keeper", "digitization", "drop identity-old ssh")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertNotIn("identity-old", self.door("keeper", "digitization", "list").stdout)
+        self.assertNotEqual(self.door("keeper", "digitization", "drop identity-old ssh").returncode, 0)
+
     def test_mint_lodges_a_secret_identity(self):
         self.made()
         done = self.door("keeper", "digitization", "mint ssh editing-bay-2")
