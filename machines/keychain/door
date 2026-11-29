@@ -329,6 +329,11 @@ def serve(office, holder):
                 sys.exit("door: a birth is one public key line, put by a keeper's helm")
             if not expected(args[1]):
                 sys.exit(f"door: the origin's main expects no machine for {args[1]} (machines/{args[1]}/names)")
+            prior = BIRTHS / f"{args[1]}.pub"
+            if prior.exists() and prior.read_text().split()[:2] != f[:2]:
+                note(office, holder, verb="put", group="birth", key=args[1], refused="a change of identity")
+                print(f"door: {args[1]} was born already with another key; a new one is a change of identity", file=sys.stderr)
+                sys.exit(3)
         said = seal(args[0], args[1], value, "secret" if for_ else "protected", for_, office, holder)
         if born:
             BIRTHS.mkdir(parents=True, exist_ok=True)

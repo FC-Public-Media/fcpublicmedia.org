@@ -127,6 +127,12 @@ class Door(unittest.TestCase):
         done = self.door("keeper", "digitization", "put birth production", key)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual((self.tmp / "births/production.pub").read_text(), line + "\n")
+        self.assertEqual(self.door("keeper", "digitization", "put birth production", key).returncode, 0)
+        other = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFH+qRqGtHSJs4bTDOHkA6z2nu2XC9PFFSYrOhwqbvME fcpm production BAY1\n"
+        changed = self.door("keeper", "digitization", "put birth production", other)
+        self.assertEqual(changed.returncode, 3)
+        self.assertIn("change of identity", changed.stderr)
+        self.assertEqual((self.tmp / "births/production.pub").read_text(), line + "\n")
         (self.tmp / "births/nonesuch.pub").write_text(key)
         subprocess.run([sys.executable, str(DOOR), "keys"], env=self.env, check=True, capture_output=True)
         lines = (self.tmp / "authorized_keys").read_text()

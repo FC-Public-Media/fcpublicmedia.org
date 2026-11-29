@@ -271,6 +271,14 @@ class Helms(unittest.TestCase):
         self.assertEqual(verdicts[3], ("held", "host: 'STRANGER' is not in machines/editing-bay-2/names"))
         self.assertEqual(len(put), 1)
 
+        def changed(group, name, value):
+            raise replies.Refused("%s was born already with another key; a new one is a change of identity" % name)
+        replies.keychain_put = changed
+        replies.drop(birth(key))
+        [(_, verdict, why)] = replies.take()
+        self.assertEqual((verdict, why), ("held", "not let in: editing-bay-2 was born already with another key; "
+                                                  "a new one is a change of identity"))
+
 
 if __name__ == "__main__":
     unittest.main()
