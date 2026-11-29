@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""landing-scopes: the landing as a library branch, retain/landing: a folder a take, holding only .scopes.
+
+    landing-scopes            bring every take the landing keeps into retain/landing, commit, hand it to origin.local
+    landing-scopes status     what would change; changes nothing
+
+A take's folder holds each step's own .scopes as it was sealed (its maker's lines, never rewritten here),
+landing.scopes (when the landing kept it, and from whose key) and measure.scopes (../measure.py, read again
+when its version moves). Nothing is written into the landing, and nothing in retain/landing goes when a take
+does. Root: FCPM_POST_ROOT, else /srv/landing/post. Doc: docs/library.md, X-rays.
+"""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import library  # noqa: E402
+import measure  # noqa: E402
+import scopes  # noqa: E402
+
+ROOT = Path(os.environ.get("FCPM_POST_ROOT") or "/srv/landing/post")
+STEP = re.compile(r"[1-9][0-9]*-[a-z0-9][a-z0-9-]*")
+OURS = {"landing.scopes", "measure.scopes"}
+README = """# retain/landing
+
+The landing's takes as the library sees them: a folder a take, holding only .scopes (machines/scopes.py), never
+the bytes. Each step's own .scopes as its maker sealed it; landing.scopes, when the landing kept it and from whose
+key; measure.scopes, what its pictures' pixels come to. The LAN's: origin.local, never past it.
+machines/digitization/landing-scopes writes it. See docs/library.md in fcpublicmedia.org.
+"""
+
+
+def kept():
+    """{take: [what post-receive kept of it]}, from its log."""
+    out = {}
+    try:
+        text = (ROOT / ".receive.ndjson").read_text(encoding="utf-8")
+    except OSError:
+        return out
+    for ln in text.splitlines():
+        try:
+            r = json.loads(ln)
+        except ValueError:
+            continue
+        if r.get("result") in ("kept", "already"):
+            out.setdefault(r.get("take"), []).append(r)
+    return out
+
+
+def takes():
+    if not ROOT.is_dir():
+        return []
+    return [d for d in sorted(ROOT.iterdir()) if d.is_dir() and not d.name.startswith(".") and (d / "route.json").is_file()]
+
+
+def steps(take):
+    return [d for d in sorted(take.iterdir()) if d.is_dir() and STEP.fullmatch(d.name)]
+
+
+def landed(rows):
+    if not rows:
+        return []
+    first = min(rows, key=lambda r: r.get("at") or "")
+    out = [scopes.line("landed", (first.get("at") or "")[:10]), scopes.line("landed", "from", first.get("key"))]
+    out += [scopes.line("landed", "item", i) for i in dict.fromkeys(r.get("item") for r in rows)]
+    out.append(scopes.line("landed", "bytes", sum(r.get("bytes") or 0 for r in rows if r.get("result") == "kept")))
+    return [x for x in out if not x.endswith(".")]
+
+
+def bring(base, take, rows, say, write=True):
+    """How many files change in this take's folder under base; each said, and written unless asked not to."""
+    d = base / take.name
+    changed = 0
+
+    def put(name, text):
+        nonlocal changed
+        if (d / name).is_file() and (d / name).read_text(encoding="utf-8") == text:
+            return
+        changed += 1
+        say(f"{take.name}/{name}")
+        if write:
+            d.mkdir(parents=True, exist_ok=True)
+            (d / name).write_text(text, encoding="utf-8", newline="\n")
+
+    pictures = []
+    for s in steps(take):
+        for f in sorted(s.glob("*.scopes")):
+            if f.name in OURS or f.name == scopes.WORN:
+                continue
+            text = f.read_text(encoding="utf-8")
+            if (d / f.name).is_file() and (d / f.name).read_text(encoding="utf-8") != text:
+                say(f"{take.name}/{f.name}: kept as first brought; {s.name} says otherwise")
+                continue
+            put(f.name, text)
+        pictures += measure.pictures_in(s)
+    lines = landed(rows)
+    if lines:
+        put("landing.scopes", "\n".join(lines) + "\n")
+    version = scopes.line("reader", "measure", measure.VERSION)
+    have = (d / "measure.scopes").read_text(encoding="utf-8").splitlines()[:1] if (d / "measure.scopes").is_file() else []
+    if pictures and have != [version]:
+        try:
+            put("measure.scopes", "\n".join(measure.lines(pictures)) + "\n")
+        except ImportError:
+            say(f"{take.name}/measure.scopes: not read here, no Pillow (python3-pil)")
+    return changed
+
+
+def main(argv):
+    dry = argv[:1] == ["status"]
+    if argv and not dry:
+        sys.exit(__doc__)
+    wt = library.retain(os.environ.get("FCPM_PROFILE") or "digitization", make=not dry, name="landing", readme=README)
+    rows = kept()
+    n = sum(bring(wt or ROOT / ".no-branch-yet", t, rows.get(t.name), print, write=not dry) for t in takes())
+    if dry or not n:
+        print(f"landing-scopes: {n} to change" if dry else "landing-scopes: nothing new")
+        return 0
+    library.git("add", "-A", cwd=wt)
+    library.git("commit", "-q", "-m", f"landing: {n} files from the landing's takes", cwd=wt)
+    library.transit(wt)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

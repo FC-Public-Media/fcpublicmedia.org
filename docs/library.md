@@ -38,6 +38,7 @@ into. The others are separate concerns: kept beside main, never merged into it.
 | `studies` | the cloud line for studies: a cloud session commits a study here, and we take it into `retain/studies` | begun |
 | `librarians` | what librarian agents answer to: the constitution, each place's decorum | seeded; the LAN's |
 | `retain/<machine>` | a machine's own record: x-rays, and later notes, summaries, errors. The LAN's | bay 1 |
+| `retain/landing` | the landing's takes, a folder each holding only `.scopes`, for the Helm's search (X-rays, Readers past the shape). The LAN's | not made |
 | `retain/origin` | the origin's own record, written by its intake: each branch main took in and the origin let go, as flat lines ([its profile](../machines/origin/PROFILE.md), landed). The LAN's | on origin.local, from its first landed branch |
 
 Working state and publishing are kept apart this way. The library had begun to gather working
@@ -185,6 +186,7 @@ branch and not a nesting inside another.
 | folder | branch | goes |
 |---|---|---|
 | `retain/` | `retain/<machine>` | to origin.local, after each commit, and never past it |
+| `landing/` | `retain/landing` | the same, on digitization |
 | `studies/` | `retain/studies` | to origin.local, like `retain/`, and never past it |
 | `librarians/` | `librarians` | to origin.local, and never past it. Instructions, never data |
 | `lobby/` | `lobby` | to GitHub. First contact and orientation: directions to things on other branches, and nothing else |
@@ -284,6 +286,16 @@ look, or an agent, notices it.
 
 None of it comes into this repository. The repository is public, and an attic's file names name people.
 Even the shape is not for just anyone to x-ray that deeply: we do not know for sure what is in there.
+
+### Readers past the shape
+
+What a thing is said to be is flat lines ([workshed.md](workshed.md#scopes)), one file a reader, and a reader
+rewrites only its own. So the shape is retaken from scratch and never clears a deeper reader's lines. The landing
+is the first place read past its shape: `retain/landing` holds a folder a take with each step's own `.scopes` as
+its maker sealed it (bay 1's `image.scopes`: prompt, order, model, seeds), `landing.scopes` (when it was kept, by
+whose key), and `measure.scopes` ([`measure.py`](../machines/measure.py): numbers from pixels, each with a band word
+the search can find, `red.high`, `contrast.low`, and how far a take's shots are apart). Each reader is a stage that
+knows what it looks for; a model reads only when one is given that job, as one more reader's file.
 
 Later, with `ffprobe` on the bay: a media column (container, duration, streams), still with nothing
 decoded.

@@ -37,6 +37,12 @@ branches:
       files in that place's own folder shape. Instructions, never data"
     merges: never
     pushes: lan
+  retain/landing:
+    for: "the landing's takes, a folder each holding only .scopes: each step's own as its maker sealed it,
+      when the landing kept it, and what its pictures' pixels come to. Never the bytes
+      (machines/digitization/landing-scopes)"
+    merges: never
+    pushes: lan
   retain/studies:
     for: "studies, a folder each: what we are working out, in our own words, and every file tree made during
       it, written out. Where we keep what we do; what comes in on the cloud line is taken in as it came. The

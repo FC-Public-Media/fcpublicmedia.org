@@ -154,13 +154,12 @@ def git(*args, cwd=None, input=None, check=True):
     return r.stdout.decode("utf-8")
 
 
-def retain(profile, make=False):
-    """The retain/<profile> worktree, made on first use: a bare repository at the library's .git,
-    no remote, and a pre-push hook that lets retain/, refs/grants/ and refs/jobs/ go to origin.local and
-    nowhere else. Returns None if not
-    made and not asked to."""
+def retain(profile, make=False, name=None, readme=None):
+    """The retain/<profile> worktree (or retain/<name>, in the library's <name>/), made on first use: a bare
+    repository at the library's .git, no remote, and a pre-push hook that lets retain/, refs/grants/ and
+    refs/jobs/ go to origin.local and nowhere else. Returns None if not made and not asked to."""
     loc = location()
-    wt, gd = loc / "retain", loc / ".git"
+    wt, gd = loc / (name or "retain"), loc / ".git"
     hook = gd / "hooks" / "pre-push"
     if hook.parent.is_dir() and (not hook.exists() or hook.read_text(encoding="utf-8") != PRE_PUSH):
         hook.write_text(PRE_PUSH, encoding="utf-8", newline="\n")
@@ -169,7 +168,7 @@ def retain(profile, make=False):
         return wt
     if not make:
         return None
-    branch = f"retain/{profile or 'this-machine'}"
+    branch = f"retain/{name or profile or 'this-machine'}"
     if not gd.exists():
         loc.mkdir(parents=True, exist_ok=True)
         git("init", "--bare", "-q", str(gd))
@@ -186,9 +185,9 @@ def retain(profile, make=False):
         git(*g, "fetch", "-q", "origin", f"refs/heads/{branch}:refs/heads/{branch}", check=False)
     if git(*g, "rev-parse", "--verify", "-q", f"refs/heads/{branch}", check=False).strip() == "":
         # An orphan branch, its first commit the README: no history it did not make itself.
-        blob = git(*g, "hash-object", "-w", "--stdin", input=RETAIN_README.format(profile=profile)).strip()
+        blob = git(*g, "hash-object", "-w", "--stdin", input=readme or RETAIN_README.format(profile=profile)).strip()
         tree = git(*g, "mktree", input=f"100644 blob {blob}\tREADME.md\n").strip()
-        commit = git(*g, "commit-tree", tree, "-m", f"retain/{profile}: the library's own record here").strip()
+        commit = git(*g, "commit-tree", tree, "-m", f"{branch}: the library's own record here").strip()
         git(*g, "update-ref", f"refs/heads/{branch}", commit)
     git(*g, "worktree", "add", "-q", str(wt), branch)
     return wt

@@ -36,6 +36,8 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent
+sys.path.insert(0, str(HERE.parent))
+import scopes  # noqa: E402
 SPREAD = HERE / "images"
 MAX_SHOTS = 8
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
@@ -132,6 +134,15 @@ def take_of(o, model):
     return raw, {**route, "id": f"{o['id']}.{digest[:8]}", "sha256": digest}
 
 
+def own_lines(o, model, shots, when):
+    """image.scopes: this reader's lines for the take, made with it and sealed with its shots."""
+    out = [scopes.line("prompt", o["prompt"]), scopes.line("order", o["id"]), scopes.line("for", o.get("for")),
+           scopes.line("model", o["model"], "revision", model["revision"]),
+           scopes.line("size", o["size"]), scopes.line("steps", model["steps"]), scopes.line("made", when)]
+    out += [scopes.line("shot", pathlib.Path(s["file"]).stem, "seed", s["seed"]) for s in shots]
+    return [x for x in out if "." in x]
+
+
 def seal(d):
     lines = [f"{sha256(f)}  {f.relative_to(d).as_posix()}"
              for f in sorted(d.rglob("*")) if f.is_file() and f.name != "SHA256SUMS"]
@@ -193,6 +204,8 @@ def run(o, model, node):
               "torch": torch.__version__, "diffusers": diffusers.__version__,
               "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
     (out / "record.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (out / "image.scopes").write_text("\n".join(own_lines(o, model, shots, record["at"][:10])) + "\n",
+                                      encoding="utf-8", newline="\n")
     seal(out)
     route.update(admitted=datetime.datetime.now().astimezone().isoformat(timespec="seconds"), by=socket.gethostname())
     (part / "route.json").write_text(json.dumps(route, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
