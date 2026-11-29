@@ -81,7 +81,8 @@ and PowerShell (`fcpm help`). A step that needs a path, an interpreter or a choi
 in `fcpm`. Verbs are for people; a task names the tool itself, because a grant pins the tool's blob.
 `fcpm`'s own blob is pinned by a proof, so change it only with a new one. On Windows,
 `machines/fcpm.cmd` runs `machines/fcpm` beside it with Git's bash; the profile's MANIFEST puts the checkout's `machines` on PATH. `machines/fcpm.yml` says
-what does each verb per platform; where it says `not:`, `fcpm` prints what stands in and exits 3.
+what does each verb per platform. A verb this machine does not do (`not:` for its platform, or a profile's own
+`.ps1` it does not carry) is no verb here, as a typo is: `fcpm help` lists only what is.
 
 | verb | does |
 |---|---|
