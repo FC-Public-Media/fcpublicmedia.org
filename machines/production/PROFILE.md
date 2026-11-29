@@ -26,7 +26,7 @@ grants: [docs/station.md](../../docs/station.md).
 | `audit.ps1`, `audition.ps1`, `drobo.ps1`, `share.ps1` | `fcpm audit`, `audition`, `drobo` (with `hfs_list.py`), `share` |
 | `hosts`, `hosts.ps1` | the Windows hosts file, held, placed by `fcpm install` (MANIFEST's `system` line). `hosts` is the lines not ours to publish, each with why. See Hosts |
 | `model.ps1`, `model.yml`, `models/`, `shapes/` | `fcpm model`: the language models, an instrument answering the switched network only (llama.cpp serving the models picked from the spread in [`models/`](models/README.md)); its effort words, the shapes it offers, and the contexts it keeps |
-| `image.py`, `images/` | `fcpm image`: the image models on the same card, an order in and a sealed folder of its shots out ([`images/`](images/README.md)) |
+| `image.py`, `images/` | `fcpm image`: the image models on the same card, an order in, its shots out as a post take landed on digitization ([`images/`](images/README.md)) |
 | `helm.ps1` | `fcpm helm`: this bay's helm, the crew's `helm` line (the door's intake and pages only, on 8080), which takes what a peer helm passes it ([`../helms.yml`](../helms.yml)); its one rule |
 | `keys.yml` | its own keychain (`fcpm keys`, [`../keys`](../keys)): a Cloudflare token for the site's deploy and the tanks' drain (see Deploy), and the library's signer for its iced bottles (`fcpm library signer mint`, once) |
 | `library.yml` | where this bay keeps the library's holdings: the attic, `D:/fcpm-audit`; downloads, `~/Downloads`; the Drobo's TO ENHANCE, `E:` by its label; and the Google Drive, where it mounts (`fcpm library`, [docs/library.md](../../docs/library.md)) |

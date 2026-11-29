@@ -76,5 +76,43 @@ class Files(unittest.TestCase):
             self.assertEqual([re.sub(r"^[0-9a-f]{64}  ", "", x) for x in lines], ["w/big.bin"])
 
 
+class Landing(unittest.TestCase):
+    """An order's take, as digitization's post-receive keeps it."""
+
+    def test_the_landing_keeps_an_order(self):
+        import importlib.machinery
+        import importlib.util
+        import io
+        import json
+        import os
+        import tarfile
+        with tempfile.TemporaryDirectory() as t:
+            os.environ["FCPM_POST_ROOT"] = str(pathlib.Path(t) / "landing")
+            path = str(image.REPO / "machines" / "digitization" / "post-receive")
+            spec = importlib.util.spec_from_loader("post_receive", importlib.machinery.SourceFileLoader("post_receive", path))
+            receiver = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(receiver)
+
+            o = image.order_from({"prompt": "a lamp", "seed": 7, "shots": 1}, {"m": {}}, ["m"], now=NOW)
+            raw, route = image.take_of(o, {"revision": "0" * 40})
+            take = pathlib.Path(t) / "orders" / route["id"]
+            (take / "0-source").mkdir(parents=True)
+            (take / "0-source" / "order.json").write_bytes(raw)
+            image.seal(take / "0-source")
+            (take / "1-image").mkdir()
+            (take / "1-image" / "01-7.png").write_bytes(b"png")
+            (take / "1-image" / "record.json").write_text("{}\n")
+            image.seal(take / "1-image")
+            (take / "route.json").write_text(json.dumps({**route, "by": "bay"}), encoding="utf-8")
+
+            for item in ("route.json", "0-source", "1-image"):
+                buf = io.BytesIO()
+                with tarfile.open(fileobj=buf, mode="w", format=tarfile.PAX_FORMAT) as tar:
+                    tar.add(take / item, arcname=item)
+                buf.seek(0)
+                self.assertEqual(receiver.receive(take.name, item, buf)[0], "kept", item)
+            self.assertTrue((pathlib.Path(t) / "landing" / take.name / "1-image" / "01-7.png").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

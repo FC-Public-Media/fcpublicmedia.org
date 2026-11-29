@@ -9,14 +9,16 @@
 # url = "https://download.pytorch.org/whl/cu128"
 # explicit = true
 # ///
-"""image.py: the studio's image models (images/), on this bay's card. An order in, a sealed folder out.
+"""image.py: the studio's image models (images/), on this bay's card. An order in, a post take out, landed.
 
-    image.py status                       each model, placed or not; the card's free memory
+    image.py status                       each model, placed or not; the card's free memory; orders not landed
     image.py install [NAME] [--from DIR]  place a model's files, from Hugging Face or a folder holding them; every file checked
-    image.py make "PROMPT" [--shots N] [--seed S] [--size WxH] [--model NAME] [--id ID]
+    image.py make "PROMPT" [--shots N] [--seed S] [--size WxH] [--model NAME] [--id ID] [--for WHO]
     image.py order FILE                   an order as a request carries it: JSON, make's fields
+    image.py deliver [TAKE]               land what has not landed (post.yml's deliver:)
 
-State in %LOCALAPPDATA%\\<node>\\image\\: models\\<name>\\, orders\\<id>\\ (order.json, record.json, a PNG a shot, SHA256SUMS).
+An order is a post take (troves/post) in %LOCALAPPDATA%\\<node>\\image\\orders\\: route.json, 0-source\\order.json,
+1-image\\ (a PNG a shot, record.json), each sealed, and delivered as post delivers.
 """
 import argparse
 import datetime
@@ -27,11 +29,13 @@ import pathlib
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parent.parent
 SPREAD = HERE / "images"
 MAX_SHOTS = 8
 NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
@@ -110,7 +114,22 @@ def order_from(fields, models, placed, now=None):
         f"{prompt}|{name}|{seed}|{shots}".encode()).hexdigest()[:8]
     if not NAME.match(oid):
         raise ValueError("id: letters, digits, '.', '_' and '-'")
-    return {"id": oid, "prompt": prompt, "model": name, "shots": shots, "seed": seed, "size": f"{w}x{h}"}
+    who = fields.get("for")
+    if who is not None and not NAME.match(str(who)):
+        raise ValueError("for: letters, digits, '.', '_' and '-'")
+    o = {"id": oid, "prompt": prompt, "model": name, "shots": shots, "seed": seed, "size": f"{w}x{h}"}
+    return {**o, "for": str(who)} if who is not None else o
+
+
+def take_of(o, model):
+    """The order as a post take: its order.json's bytes and route.json, named as post-receive checks it."""
+    raw = (json.dumps(o, indent=2) + "\n").encode()
+    route = {"out": o["id"], "show": None, "for": {"crew": "production", "recipe": "image"},
+             "steps": [{"step": "image", "model": o["model"], "revision": model["revision"]}],
+             "source": [{"name": "order.json", "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}],
+             "settings": {}}
+    digest = hashlib.sha256(json.dumps(route, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return raw, {**route, "id": f"{o['id']}.{digest[:8]}", "sha256": digest}
 
 
 def seal(d):
@@ -124,9 +143,11 @@ def run(o, model, node):
     wrong = check(model, src, deep=False)
     if wrong:
         sys.exit(f"image: {o['model']} is not placed ({wrong[0]}): fcpm image install {o['model']}")
-    folder = root(node) / "orders" / o["id"]
-    if folder.exists():
-        sys.exit(f"image: order {o['id']} is already kept: {folder}")
+    raw, route = take_of(o, model)
+    take = root(node) / "orders" / route["id"]
+    if take.exists():
+        print(f"already made: {take}")
+        return take
     c = card()
     need = model.get("vram", 0)
     if c and need and c[0] < need:
@@ -136,10 +157,13 @@ def run(o, model, node):
     from diffusers import DiffusionPipeline
     from PIL.PngImagePlugin import PngInfo
 
-    part = folder.with_name("." + folder.name + ".partial")
+    part = take.with_name(f".{take.name}.partial")
     shutil.rmtree(part, ignore_errors=True)
-    part.mkdir(parents=True)
-    (part / "order.json").write_text(json.dumps(o, indent=2) + "\n", encoding="utf-8", newline="\n")
+    (part / "0-source").mkdir(parents=True)
+    (part / "0-source" / "order.json").write_bytes(raw)
+    seal(part / "0-source")
+    out = part / "1-image"
+    out.mkdir()
 
     t = time.time()
     pipe = DiffusionPipeline.from_pretrained(src, dtype=torch.bfloat16)
@@ -157,21 +181,55 @@ def run(o, model, node):
         info.add_text("fcpm", json.dumps({"prompt": o["prompt"], "model": o["model"], "revision": model["revision"],
                                           "seed": seed, "steps": model["steps"], "size": o["size"]}))
         name = f"{i + 1:02d}-{seed}.png"
-        img.save(part / name, pnginfo=info)
+        img.save(out / name, pnginfo=info)
         shots.append({"file": name, "seed": seed, "seconds": round(time.time() - t, 1)})
         print(f"{name}  {shots[-1]['seconds']}s", flush=True)
 
     import diffusers
-    record = {"order": o["id"], "node": node, "model": o["model"], "revision": model["revision"],
+    record = {"take": take.name, "node": node, "model": o["model"], "revision": model["revision"],
               "steps": model["steps"], "guidance": model["guidance"], "size": o["size"], "prompt": o["prompt"],
               "shots": shots, "load_seconds": loaded,
               "peak_vram_mib": round(torch.cuda.max_memory_allocated() / 2**20),
               "torch": torch.__version__, "diffusers": diffusers.__version__,
               "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
-    (part / "record.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
-    seal(part)
-    part.rename(folder)
-    print(folder)
+    (out / "record.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8", newline="\n")
+    seal(out)
+    route.update(admitted=datetime.datetime.now().astimezone().isoformat(timespec="seconds"), by=socket.gethostname())
+    (part / "route.json").write_text(json.dumps(route, indent=1, ensure_ascii=False), encoding="utf-8", newline="\n")
+    os.replace(part, take)
+    print(take)
+    return take
+
+
+def post_module():
+    sys.path.insert(0, str(REPO / "troves" / "post"))
+    try:
+        import post
+    except ImportError:
+        return None
+    return post
+
+
+def deliver(node, only=None):
+    """Every order not yet landed, by post's own delivery; each line says what happened."""
+    post = post_module()
+    if not post:
+        return ["not landed: troves/post is not checked out here"]
+    import yaml
+    d = (yaml.safe_load((HERE / "post.yml").read_text(encoding="utf-8")) or {}).get("deliver")
+    if not d:
+        return ["not landed: post.yml names no deliver:"]
+    return post.deliver({"root": root(node) / "orders", "deliver": dict(d)}, only) or ["nothing waiting to land"]
+
+
+def waiting(node):
+    """Orders with a sealed folder not yet receipted by the landing."""
+    post = post_module()
+    orders = root(node) / "orders"
+    if not post or not orders.is_dir():
+        return []
+    return [t.name for t in post.takes({"root": orders})
+            if any(not post.receipt_file(t, i).is_file() for i in post.deliverables(t, post.route_of(t)))]
 
 
 def install(name, model, node, src):
@@ -209,10 +267,12 @@ def main(argv=None):
     mk.add_argument("prompt")
     for f in ("shots", "seed"):
         mk.add_argument(f"--{f}", type=int)
-    for f in ("size", "model", "id"):
+    for f in ("size", "model", "id", "for"):
         mk.add_argument(f"--{f}")
     od = sub.add_parser("order")
     od.add_argument("file")
+    dl = sub.add_parser("deliver")
+    dl.add_argument("take", nargs="?")
     a = ap.parse_args(argv)
 
     models = spread()
@@ -222,20 +282,27 @@ def main(argv=None):
             print(f"{n:20} {m['size'] / 2**30:5.1f} GiB  {'placed' if n in placed else 'not placed'}  {m['license']}")
         c = card()
         print(f"card: {c[0]} of {c[1]} MiB free" + (f"; holding it: {'; '.join(c[2])}" if c[2] else "") if c else "card: no nvidia-smi")
-        print(f"orders: {root(a.node) / 'orders'}")
+        w = waiting(a.node)
+        print(f"orders: {root(a.node) / 'orders'}" + (f"; not landed: {', '.join(w)}" if w else ""))
         return 0
+    if a.verb == "deliver":
+        for line in deliver(a.node, a.take):
+            print(line)
+        return 1 if waiting(a.node) else 0
     if a.verb == "install":
         name = a.name or next(iter(models), None)
         if name not in models:
             sys.exit(f"image: no image model {name!r} (images/)")
         return install(name, models[name], a.node, a.src)
     fields = json.loads(pathlib.Path(a.file).read_text(encoding="utf-8")) if a.verb == "order" else \
-        {k: v for k, v in vars(a).items() if k in ("prompt", "shots", "seed", "size", "model", "id") and v is not None}
+        {k: v for k, v in vars(a).items() if k in ("prompt", "shots", "seed", "size", "model", "id", "for") and v is not None}
     try:
         o = order_from(fields, models, placed)
     except ValueError as e:
         sys.exit(f"image: {e}")
-    run(o, models[o["model"]], a.node)
+    take = run(o, models[o["model"]], a.node)
+    for line in deliver(a.node, take.name):
+        print(line)
     return 0
 
 
