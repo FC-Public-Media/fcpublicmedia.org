@@ -617,6 +617,11 @@ def birth_reply(reply, meta):
     job = str(reply.get("job") or "")
     if not re.fullmatch(r"[a-z0-9-]+", job) or not (ROOT / "machines" / job / "PROFILE.md").is_file():
         return "job: %r is no profile in machines/" % job
+    host = str(reply.get("host") or "")
+    names = ROOT / "machines" / job / "names"
+    listed = [line.split("#")[0].split() for line in names.read_text(encoding="utf-8").splitlines()] if names.is_file() else []
+    if not any(len(w) == 3 and w[2].lower() == host.lower() for w in listed):
+        return "host: %r is not in machines/%s/names" % (host, job)
     said = keychain_put("birth", job, key + "\n")
     return None, "in the keychain: %s's key from %s (%s)" % (job, reply.get("host") or "?", said)
 

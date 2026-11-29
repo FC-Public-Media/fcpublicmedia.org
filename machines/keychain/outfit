@@ -13,6 +13,7 @@ apk add -q age python3 openssh git
 id "$ACCOUNT" >/dev/null 2>&1 || adduser -D -h "$STORE" -s /bin/sh "$ACCOUNT"
 sed -i -E "s/^$ACCOUNT:!:/$ACCOUNT:*:/" /etc/shadow     # sshd refuses a locked account, even by key
 chmod 700 "$STORE"
+[ "$CHAIN" != keychain ] || install -d -m 755 -o "$ACCOUNT" -g "$ACCOUNT" /srv/births     # born keys, read by the origin's door too
 
 install -d $LIB
 install -m 755 "$HERE/door" "$HERE/run-keys" $LIB/

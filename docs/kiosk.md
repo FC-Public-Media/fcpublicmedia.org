@@ -289,7 +289,7 @@ which passes it to the keystore's (digitization's, in `helms.yml`):
 
 Applying it is putting the key in the keychain as `birth <job>`, through its door by the helm's own
 holder key. While the keychain does not take it, it waits in the inbox and is tried each pass. Held: a
-`key` that is not one ssh-ed25519 public line, or a `job` with no profile in `machines/`.
+`key` that is not one ssh-ed25519 public line, a `job` with no profile in `machines/`, or a `host` its `names` lacks.
 
 ### wizard:library+ask, wizard:library+urgent
 

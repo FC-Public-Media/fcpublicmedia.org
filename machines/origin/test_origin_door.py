@@ -163,7 +163,8 @@ class Keys(unittest.TestCase):
         self.keyholders = self.tmp / "KEYHOLDERS"
         self.authorized = self.tmp / "authorized_keys"
         self.authorized.write_text('restrict,command="eyes" ssh-ed25519 AAAAeyes eyes\n')
-        self.env = dict(os.environ, FCPM_KEYHOLDERS=str(self.keyholders), FCPM_AUTHORIZED_KEYS=str(self.authorized))
+        self.env = dict(os.environ, FCPM_KEYHOLDERS=str(self.keyholders), FCPM_AUTHORIZED_KEYS=str(self.authorized),
+                        FCPM_BIRTHS=str(self.tmp / "births"), FCPM_ORIGIN=str(self.tmp / "origin"))
 
     def keys(self, *extra):
         return subprocess.run([sys.executable, "-I", str(DOOR), "keys", *extra], env=self.env,
@@ -200,6 +201,25 @@ class Keys(unittest.TestCase):
         run = self.keys()
         self.assertNotEqual(run.returncode, 0)
         self.assertIn("KEYHOLDERS:1", run.stderr)
+
+    def test_a_born_key_main_expects_comes_in_beside_the_keyholders(self):
+        work = self.tmp / "work"
+        (work / "machines/production").mkdir(parents=True)
+        (work / "machines/production/names").write_text("windows ComputerName BAY1\n")
+        for a in (["init", "-q", "-b", "main"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+            subprocess.run(["git", "-C", str(work), *a], check=True, capture_output=True)
+        subprocess.run(["git", "clone", "-q", "--bare", str(work), str(self.tmp / "origin/FC-Public-Media/fcpublicmedia.org")],
+                       check=True, capture_output=True)
+        born = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbnnl8hHoRAgfdZlABmQPfdvuLDbfxQjumNfCupdHkw"
+        (self.tmp / "births").mkdir()
+        (self.tmp / "births/production.pub").write_text(born + "\n")
+        (self.tmp / "births/nonesuch.pub").write_text(born + "\n")
+        self.keyholders.write_text(f"technology Autumn {KEY} 2026-10-21\n")
+        self.assertEqual(self.keys().returncode, 0)
+        door = [line for line in self.authorized.read_text().splitlines() if " serve " in line]
+        self.assertEqual(len(door), 2)
+        self.assertIn('serve machine production" ' + born + " machine:production", door[1])
+        self.assertNotIn("nonesuch", self.authorized.read_text())
 
 
 if __name__ == "__main__":

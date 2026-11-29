@@ -261,13 +261,15 @@ class Helms(unittest.TestCase):
         self.assertEqual(replies.where(name)["state"], "inbox")
         answer[1] = 0
         verdicts = [(v, w) for _, v, w in replies.take()]
-        for r in (birth("ssh-rsa AAAAB3Nza not ours"), birth(key, job="nonesuch")):
+        for r in (birth("ssh-rsa AAAAB3Nza not ours"), birth(key, job="nonesuch"), birth(key, host="STRANGER")):
             replies.drop(r)                   # one at a time: Windows' clock can give two drops the same microsecond
             verdicts += [(v, w) for _, v, w in replies.take()]
         self.assertEqual(verdicts[0], ("applied", "in the keychain: editing-bay-2's key from BAY2 (birth editing-bay-2 sealed)"))
         self.assertEqual(put, [("birth", "editing-bay-2", key + "\n")])
         self.assertEqual(verdicts[1], ("held", "key: one public key line (ssh-ed25519)"))
         self.assertEqual(verdicts[2], ("held", "job: 'nonesuch' is no profile in machines/"))
+        self.assertEqual(verdicts[3], ("held", "host: 'STRANGER' is not in machines/editing-bay-2/names"))
+        self.assertEqual(len(put), 1)
 
 
 if __name__ == "__main__":
