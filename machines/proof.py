@@ -446,7 +446,7 @@ def prove(full, checks, m, main, tip=None, ordered=None, again=False, lan=None, 
 
 
 PULSE = 7 * 86400                    # main is proven again after a week, whether or not anything changed
-STATE = HOME / "state.json"           # each branch's tip last proven, and when each recurring line last ran
+STATE = HOME / "made" / "state.json"          # each branch's tip last proven, and when each recurring line last ran
 
 
 def state(change=None):
