@@ -595,6 +595,10 @@ class Waiting(Exception):
     """A wizard that cannot finish yet: its bottle stays in the inbox for the next pass."""
 
 
+class Refused(Exception):
+    """The keychain answered no (exit 3), and why: held, never tried again."""
+
+
 def keychain_put(group, key, value):
     """Through the keychain's door (machines/keychain/door) by this helm's own holder key."""
     to = os.environ.get("FCPM_KEYCHAIN_SSH", "fcpm-keychain")
@@ -604,6 +608,8 @@ def keychain_put(group, key, value):
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise Waiting("for the keychain, which did not answer (%s)" % exc)
     said = (done.stdout or done.stderr).strip().removeprefix("door: ")
+    if done.returncode == 3:
+        raise Refused(said)
     if done.returncode:
         raise Waiting("for the keychain, which did not take it: %s" % (said or "no answer"))
     return said
@@ -617,7 +623,15 @@ def birth_reply(reply, meta):
     job = str(reply.get("job") or "")
     if not re.fullmatch(r"[a-z0-9-]+", job) or not (ROOT / "machines" / job / "PROFILE.md").is_file():
         return "job: %r is no profile in machines/" % job
-    said = keychain_put("birth", job, key + "\n")
+    host = str(reply.get("host") or "")
+    names = ROOT / "machines" / job / "names"
+    listed = [line.split("#")[0].split() for line in names.read_text(encoding="utf-8").splitlines()] if names.is_file() else []
+    if not any(len(w) == 3 and w[2].lower() == host.lower() for w in listed):
+        return "host: %r is not in machines/%s/names" % (host, job)
+    try:
+        said = keychain_put("birth", job, key + "\n")
+    except Refused as no:
+        return "not let in: %s" % no
     return None, "in the keychain: %s's key from %s (%s)" % (job, reply.get("host") or "?", said)
 
 

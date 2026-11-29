@@ -25,10 +25,13 @@ class Door(unittest.TestCase):
         (repo / "machines/production").mkdir(parents=True)
         (repo / "machines/production/keys.yml").write_text("dir: x\n\ngroups:\n  cloudflare:\n    what: y\n")
         (repo / "machines/production/keys.projects.yml").write_text("dir: x\n\ngroups:\n  layers:\n    what: y\n")
+        (repo / "machines/production/names").write_text("windows ComputerName BAY1\n")
         for a in (["init", "-q", "-b", "main"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
             subprocess.run(["git", "-C", str(repo), *a], check=True)
         self.env = dict(os.environ, FCPM_KEYCHAIN=str(self.tmp / "store"), FCPM_KEYCHAIN_OPEN=str(self.tmp / "open"),
-                        FCPM_LEDGERS=str(repo), FCPM_SCRATCH=str(self.tmp))
+                        FCPM_LEDGERS=str(repo), FCPM_SCRATCH=str(self.tmp), FCPM_BIRTHS=str(self.tmp / "births"),
+                        FCPM_HOLDERS=str(self.tmp / "HOLDERS"), FCPM_AUTHORIZED_KEYS=str(self.tmp / "authorized_keys"))
+        (self.tmp / "HOLDERS").write_text("keeper digitization ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDL8JGISv1fAIISOJDQTaV3z/p4ncm1kNuZ/zYecb/fO x\n")
 
     def tearDown(self):
         shutil.rmtree(self.tmp)
@@ -113,6 +116,29 @@ class Door(unittest.TestCase):
         for path in (self.tmp / "store").rglob("*"):
             if path.is_file():
                 self.assertNotIn(b"plainly-visible-token", path.read_bytes(), path)
+
+    def test_a_birth_for_a_machine_main_expects_comes_in(self):
+        self.made()
+        key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbnnl8hHoRAgfdZlABmQPfdvuLDbfxQjumNfCupdHkw fcpm production BAY1\n"
+        line = " ".join(key.split()[:2])
+        self.assertEqual(self.door("machine", "dj", "put birth production", key).returncode, 1)
+        self.assertIn("expects no machine for nonesuch", self.door("keeper", "digitization", "put birth nonesuch", key).stderr)
+        self.assertFalse((self.tmp / "births").exists())
+        done = self.door("keeper", "digitization", "put birth production", key)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual((self.tmp / "births/production.pub").read_text(), line + "\n")
+        self.assertEqual(self.door("keeper", "digitization", "put birth production", key).returncode, 0)
+        other = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFH+qRqGtHSJs4bTDOHkA6z2nu2XC9PFFSYrOhwqbvME fcpm production BAY1\n"
+        changed = self.door("keeper", "digitization", "put birth production", other)
+        self.assertEqual(changed.returncode, 3)
+        self.assertIn("change of identity", changed.stderr)
+        self.assertEqual((self.tmp / "births/production.pub").read_text(), line + "\n")
+        (self.tmp / "births/nonesuch.pub").write_text(key)
+        subprocess.run([sys.executable, str(DOOR), "keys"], env=self.env, check=True, capture_output=True)
+        lines = (self.tmp / "authorized_keys").read_text()
+        self.assertIn('serve machine production",restrict ' + line, lines)
+        self.assertIn("serve keeper digitization", lines)
+        self.assertNotIn("nonesuch", lines)
 
 
 if __name__ == "__main__":

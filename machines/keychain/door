@@ -49,6 +49,7 @@ LEDGER = "keys.yml" if PRIMARY else f"keys.{CHAIN}.yml"
 AUTHORIZED = pathlib.Path(os.environ.get("FCPM_AUTHORIZED_KEYS", STORE / ".ssh/authorized_keys"))
 SCRATCH = os.environ.get("FCPM_SCRATCH", "/dev/shm")                 # memory: a minted private half never touches a disk
 LEDGERS = os.environ.get("FCPM_LEDGERS", "/srv/origin/FC-Public-Media/fcpublicmedia.org")
+BIRTHS = pathlib.Path(os.environ.get("FCPM_BIRTHS", "/srv/births"))     # <job>.pub: a born key, read by the origin's door too
 BEGIN = "# BEGIN keychain door: from machines/keychain/HOLDERS, written by `door keys`; edit HOLDERS, not this"
 END = "# END keychain door"
 TYPES = {"ssh-ed25519", "sk-ssh-ed25519@openssh.com", "ecdsa-sha2-nistp256", "sk-ecdsa-sha2-nistp256@openssh.com"}
@@ -73,9 +74,29 @@ def holders():
     return out
 
 
+def expected(job):
+    """The origin's main names a machine for this job (machines/<job>/names): it is ours, and it may come in."""
+    return NAME.fullmatch(job) is not None and subprocess.run(
+        ["git", "-c", f"safe.directory={LEDGERS}", "-C", LEDGERS, "cat-file", "-e", f"main:machines/{job}/names"],
+        capture_output=True).returncode == 0
+
+
+def births():
+    """(machine, job, key) for each born key put here whose job the origin's main expects."""
+    out = []
+    for pub in sorted(BIRTHS.glob("*.pub")) if BIRTHS.is_dir() else []:
+        f = pub.read_text().split()
+        if len(f) >= 2 and f[0] in TYPES and expected(pub.stem):
+            out.append(("machine", pub.stem, f"{f[0]} {f[1]}"))
+    return out
+
+
 def keys():
     named = "" if PRIMARY else f"FCPM_KEYCHAIN_NAME={CHAIN} "
-    lines = [f'command="{named}python3 -I {HERE / "door"} serve {o} {h}",restrict {k}' for o, h, k in holders()]
+    held = holders()
+    if PRIMARY:
+        held += [b for b in births() if b[2] not in {k for _, _, k in held}]
+    lines = [f'command="{named}python3 -I {HERE / "door"} serve {o} {h}",restrict {k}' for o, h, k in held]
     old = AUTHORIZED.read_text().splitlines() if AUTHORIZED.exists() else []
     kept, inside = [], False
     for line in old:
@@ -92,7 +113,7 @@ def keys():
         tmp.write_text("\n".join(new) + "\n")
         os.chmod(tmp, 0o600)
         os.replace(tmp, AUTHORIZED)
-        print(f"door: {len(lines)} holder key(s) as HOLDERS says")
+        print(f"door: {len(lines)} holder key(s), as HOLDERS and the births say")
 
 
 def now():
@@ -301,7 +322,22 @@ def serve(office, holder):
         value = sys.stdin.read()
         if not value:
             sys.exit("door: the value comes on stdin")
+        born = args[0] == "birth" and PRIMARY
+        if born:
+            f = value.split()
+            if not keeper or for_ or len(f) < 2 or f[0] not in TYPES:
+                sys.exit("door: a birth is one public key line, put by a keeper's helm")
+            if not expected(args[1]):
+                sys.exit(f"door: the origin's main expects no machine for {args[1]} (machines/{args[1]}/names)")
+            prior = BIRTHS / f"{args[1]}.pub"
+            if prior.exists() and prior.read_text().split()[:2] != f[:2]:
+                note(office, holder, verb="put", group="birth", key=args[1], refused="a change of identity")
+                print(f"door: {args[1]} was born already with another key; a new one is a change of identity", file=sys.stderr)
+                sys.exit(3)
         said = seal(args[0], args[1], value, "secret" if for_ else "protected", for_, office, holder)
+        if born:
+            BIRTHS.mkdir(parents=True, exist_ok=True)
+            (BIRTHS / f"{args[1]}.pub").write_text(f"{f[0]} {f[1]}\n")
         note(office, holder, verb="put", group=args[0], key=args[1], kept=said, secret_for=for_)
         return print(f"door: {args[0]} {args[1]} {'held already' if said == 'same' else 'sealed'}")
     if verb == "get" and len(args) == 2:

@@ -43,6 +43,7 @@ import traffic  # noqa: E402  the listing and the orders (traffic.py beside this
 ORIGIN = pathlib.Path(os.environ.get("FCPM_ORIGIN", "/srv/origin"))
 KEYHOLDERS = pathlib.Path(os.environ.get("FCPM_KEYHOLDERS", HERE / "KEYHOLDERS"))
 AUTHORIZED = pathlib.Path(os.environ.get("FCPM_AUTHORIZED_KEYS", pathlib.Path.home() / ".ssh/authorized_keys"))
+BIRTHS = pathlib.Path(os.environ.get("FCPM_BIRTHS", "/srv/births"))     # machines' born keys, by the keychain (its door)
 BEGIN = "# BEGIN origin door: from machines/origin/KEYHOLDERS, written by `door keys`; edit KEYHOLDERS, not this"
 END = "# END origin door"
 DEV = ORIGIN / ".intake/dev"
@@ -72,11 +73,27 @@ def holders():
     return out
 
 
+def births():
+    """(machine, job, key) for each born key in the keychain whose job our main expects (machines/<job>/names)."""
+    main = ORIGIN / "FC-Public-Media/fcpublicmedia.org"
+    out = []
+    for pub in sorted(BIRTHS.glob("*.pub")) if BIRTHS.is_dir() else []:
+        f = pub.read_text().split()
+        if len(f) < 2 or f[0] not in TYPES or not NAME.fullmatch(pub.stem):
+            continue
+        if subprocess.run(["git", "-c", f"safe.directory={main}", "-C", str(main), "cat-file", "-e",
+                           f"main:machines/{pub.stem}/names"], capture_output=True).returncode == 0:
+            out.append(("machine", pub.stem, f"{f[0]} {f[1]}"))
+    return out
+
+
 def keys(check):
     me = pathlib.Path(__file__).resolve()
+    held = holders()
+    held += [b for b in births() if b[2] not in {k for _, _, k in held}]
     block = [BEGIN] + [
         f'restrict,command="/usr/bin/python3 -I {me} serve {office} {holder}" {key} {office}:{holder}'
-        for office, holder, key in holders()] + [END]
+        for office, holder, key in held] + [END]
     old = AUTHORIZED.read_text().splitlines() if AUTHORIZED.exists() else []
     if BEGIN in old and END in old:
         start, stop = old.index(BEGIN), old.index(END)
