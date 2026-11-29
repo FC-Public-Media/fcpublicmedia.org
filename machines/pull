@@ -7,7 +7,7 @@
 cd "$(dirname "$0")/.." || exit 1
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*) O=${FCPM_ORIGIN_URL:-ssh://git@origin.local/srv/origin}
-                        SSH="C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes" ;;
+                        SSH="C:/Windows/System32/OpenSSH/ssh.exe -o BatchMode=yes -o UserKnownHostsFile=$(pwd -W)/machines/origin/known_hosts" ;;
   *)                    O=${FCPM_ORIGIN_URL:-fcpm-origin:/srv/origin}; SSH="" ;;
 esac
 [ -z "$SSH" ] || git config core.sshCommand "$SSH"
