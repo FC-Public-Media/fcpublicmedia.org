@@ -159,6 +159,12 @@ verbs:
     windows: "machines/<profile>/model.ps1"
     linux: "not: Windows gear (the bay's GPU)"
 
+  - verb: image
+    args: "[status|install [NAME] [--from DIR]|make PROMPT [--shots N] [--seed S] [--size WxH] [--model NAME]|order FILE]"
+    says: "the image models on this bay's card: an order in, a sealed folder of its shots out"
+    windows: "machines/production/image.py"
+    linux: "not: Windows gear (the bay's GPU)"
+
   - verb: helm
     args: "[status|grant]"
     says: "this bay's helm, which takes what a peer helm passes it (grant is an administrator's)"
