@@ -1,10 +1,22 @@
 #!/bin/sh
 # run-keys [NAME] -- every minute on the keychain's box, from the account's crontab (outfit): the door's
-# keys as HOLDERS (or HOLDERS.NAME) says on the origin's own main (the installed copy until main has one).
+# keys as HOLDERS (or HOLDERS.NAME) says, by the door, both as the origin's own main has them (the
+# installed copy until main has one). A merge to main is on the box within a minute; nothing installs it.
 LIB=/usr/local/lib/fcpm/keychain
 CHAIN=${1:-keychain}
 FILE=HOLDERS; [ "$CHAIN" = keychain ] || FILE=HOLDERS.$CHAIN
-H=$HOME/$FILE
-git -c safe.directory='*' -C /srv/origin/FC-Public-Media/fcpublicmedia.org show "main:machines/keychain/$FILE" > "$H.new" 2>/dev/null &&
-  [ -s "$H.new" ] && mv "$H.new" "$H" || { rm -f "$H.new"; cp "$LIB/$FILE" "$H"; }
-FCPM_KEYCHAIN_NAME=$CHAIN FCPM_HOLDERS=$H python3 -I $LIB/door keys
+R=${FCPM_LEDGERS:-/srv/origin/FC-Public-Media/fcpublicmedia.org}
+g() { git -c safe.directory='*' -C "$R" "$@"; }
+M=$HOME/main
+rev=$(g rev-parse -q --verify main:machines/keychain 2>/dev/null)
+if [ -n "$rev" ] && [ "$rev" != "$(cat "$M/.rev" 2>/dev/null)" ]; then
+  T=$(mktemp -d "$HOME/.main.XXXXXX")
+  if g archive main machines/keychain | tar -xf - -C "$T" && [ -s "$T/machines/keychain/door" ]; then
+    echo "$rev" > "$T/machines/keychain/.rev"
+    rm -rf "$M.old"; [ ! -d "$M" ] || mv "$M" "$M.old"; mv "$T/machines/keychain" "$M"; rm -rf "$M.old"
+  fi
+  rm -rf "$T"
+fi
+[ -n "${FCPM_MAIN:-}" ] || [ ! -s "$M/run-keys" ] || exec env FCPM_MAIN=1 sh "$M/run-keys" "$@"
+D=$LIB; [ -s "$M/door" ] && [ -s "$M/$FILE" ] && D=$M
+FCPM_KEYCHAIN_NAME=$CHAIN FCPM_HOLDERS=$D/$FILE python3 -I "$D/door" keys

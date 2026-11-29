@@ -117,6 +117,21 @@ class Door(unittest.TestCase):
             if path.is_file():
                 self.assertNotIn(b"plainly-visible-token", path.read_bytes(), path)
 
+    def test_a_job_keyholders_holds_is_born_already(self):
+        self.made()
+        repo = pathlib.Path(self.env["FCPM_LEDGERS"])
+        trusted = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbnnl8hHoRAgfdZlABmQPfdvuLDbfxQjumNfCupdHkw"
+        (repo / "machines/origin").mkdir(parents=True)
+        (repo / "machines/origin/KEYHOLDERS").write_text(f"workstation production {trusted} x\nmachine nonesuch {trusted} x\n")
+        for a in (["add", "."], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "y"]):
+            subprocess.run(["git", "-C", str(repo), *a], check=True)
+        subprocess.run([sys.executable, str(DOOR), "keys"], env=self.env, check=True, capture_output=True)
+        self.assertEqual((self.tmp / "births/production.pub").read_text(), trusted + "\n")
+        self.assertFalse((self.tmp / "births/nonesuch.pub").exists())
+        other = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFH+qRqGtHSJs4bTDOHkA6z2nu2XC9PFFSYrOhwqbvME impostor\n"
+        self.assertEqual(self.door("keeper", "digitization", "put birth production", other).returncode, 3)
+        self.assertEqual(self.door("keeper", "digitization", "put birth production", trusted + " BAY1\n").returncode, 0)
+
     def test_a_birth_for_a_machine_main_expects_comes_in(self):
         self.made()
         key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbnnl8hHoRAgfdZlABmQPfdvuLDbfxQjumNfCupdHkw fcpm production BAY1\n"

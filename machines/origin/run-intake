@@ -1,12 +1,23 @@
 #!/bin/sh
 # run-intake -- every minute on the origin's box, from the git account's crontab (outfit): the door's
-# keys as KEYHOLDERS says on the origin's own main (the installed copy until main has one), then
-# intake, with a `--- <time>  start` line and what they said in the log page.py reads (its last 2000 lines).
+# keys as KEYHOLDERS says, by the door, then intake, all as the origin's own main has them (the installed
+# copy until main has one), with a `--- <time>  start` line and what they said in the log page.py reads
+# (its last 2000 lines). A merge to main is on the box within a minute; nothing installs it.
 LIB=/usr/local/lib/fcpm
 LOG=${FCPM_LOGS:-/var/log/fcpm}/intake.log
-K=$HOME/KEYHOLDERS
-git -C /srv/origin/FC-Public-Media/fcpublicmedia.org show main:machines/origin/KEYHOLDERS > "$K.new" 2>/dev/null &&
-  [ -s "$K.new" ] && mv "$K.new" "$K" || { rm -f "$K.new"; cp "$LIB/KEYHOLDERS" "$K"; }
-FCPM_KEYHOLDERS=$K FCPM_AUTHORIZED_KEYS=$HOME/.ssh/authorized_keys python3 -I $LIB/door keys 2>&1 | grep -v 'as KEYHOLDERS says' >> "$LOG"
-{ echo "--- $(date '+%Y-%m-%d %H:%M:%S')  start"; python3 $LIB/intake "$@" 2>&1; } >> "$LOG"
+R=${FCPM_ORIGIN:-/srv/origin}/FC-Public-Media/fcpublicmedia.org
+M=$HOME/main
+rev=$(git -C "$R" rev-parse -q --verify main:machines/origin 2>/dev/null)
+if [ -n "$rev" ] && [ "$rev" != "$(cat "$M/.rev" 2>/dev/null)" ]; then
+  T=$(mktemp -d "$HOME/.main.XXXXXX")
+  if git -C "$R" archive main machines/origin | tar -xf - -C "$T" && [ -s "$T/machines/origin/door" ]; then
+    echo "$rev" > "$T/machines/origin/.rev"
+    rm -rf "$M.old"; [ ! -d "$M" ] || mv "$M" "$M.old"; mv "$T/machines/origin" "$M"; rm -rf "$M.old"
+  fi
+  rm -rf "$T"
+fi
+[ -n "${FCPM_MAIN:-}" ] || [ ! -s "$M/run-intake" ] || exec env FCPM_MAIN=1 sh "$M/run-intake" "$@"
+D=$LIB; [ -s "$M/door" ] && [ -s "$M/KEYHOLDERS" ] && [ -s "$M/intake" ] && D=$M
+FCPM_KEYHOLDERS=$D/KEYHOLDERS FCPM_AUTHORIZED_KEYS=$HOME/.ssh/authorized_keys python3 -I "$D/door" keys 2>&1 | grep -v 'as KEYHOLDERS says' >> "$LOG"
+{ echo "--- $(date '+%Y-%m-%d %H:%M:%S')  start"; python3 "$D/intake" "$@" 2>&1; } >> "$LOG"
 [ "$(wc -l < "$LOG")" -le 2400 ] || { tail -n 2000 "$LOG" > "$LOG.new" && mv "$LOG.new" "$LOG"; }

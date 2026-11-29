@@ -17,7 +17,7 @@ says plainly where it stopped. Once there, `~/.ssh/fcpm-<job>.keychain` says so 
 A machine our main expects is let in by it. The keystore's helm takes a birth only from a computer its job's
 `names` lists, and the keychain keeps the public half in `/srv/births/<job>.pub` too. Within a minute the
 keychain's door and the origin's both take that key as `machine <job>`, beside HOLDERS and KEYHOLDERS.
-That is a job's first birth. Another key for a job already born is a change of identity, which this does not
+That is a job's first birth. A job whose key KEYHOLDERS already holds on main is born as that key, so nothing else can be born first in its name. Another key for a job already born is a change of identity, which this does not
 make: the keychain turns it away (the helm holds it, saying so) and keeps the first.
 
 On a bay nobody runs it: `fcpm install` holds [`machines/bay-keys.ps1`](../machines/bay-keys.ps1), which writes

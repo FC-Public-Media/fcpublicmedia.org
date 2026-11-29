@@ -91,10 +91,22 @@ def births():
     return out
 
 
+def seed():
+    """A job not yet born here is born as KEYHOLDERS on the origin's main already holds it: a key we trust."""
+    listed = subprocess.run(["git", "-c", f"safe.directory={LEDGERS}", "-C", LEDGERS, "show", "main:machines/origin/KEYHOLDERS"],
+                            capture_output=True, text=True).stdout
+    for line in listed.splitlines():
+        w = line.split("#", 1)[0].split()
+        if len(w) >= 4 and w[2] in TYPES and not (BIRTHS / f"{w[1]}.pub").exists() and expected(w[1]):
+            BIRTHS.mkdir(parents=True, exist_ok=True)
+            (BIRTHS / f"{w[1]}.pub").write_text(f"{w[2]} {w[3]}\n")
+
+
 def keys():
     named = "" if PRIMARY else f"FCPM_KEYCHAIN_NAME={CHAIN} "
     held = holders()
     if PRIMARY:
+        seed()
         held += [b for b in births() if b[2] not in {k for _, _, k in held}]
     lines = [f'command="{named}python3 -I {HERE / "door"} serve {o} {h}",restrict {k}' for o, h, k in held]
     old = AUTHORIZED.read_text().splitlines() if AUTHORIZED.exists() else []
