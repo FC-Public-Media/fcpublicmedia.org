@@ -100,6 +100,7 @@ def seed():
         if len(w) >= 4 and w[2] in TYPES and not (BIRTHS / f"{w[1]}.pub").exists() and expected(w[1]):
             BIRTHS.mkdir(parents=True, exist_ok=True)
             (BIRTHS / f"{w[1]}.pub").write_text(f"{w[2]} {w[3]}\n")
+            os.chmod(BIRTHS / f"{w[1]}.pub", 0o644)     # a public half: the origin's door reads it as git
 
 
 def keys():
@@ -350,6 +351,7 @@ def serve(office, holder):
         if born:
             BIRTHS.mkdir(parents=True, exist_ok=True)
             (BIRTHS / f"{args[1]}.pub").write_text(f"{f[0]} {f[1]}\n")
+            os.chmod(BIRTHS / f"{args[1]}.pub", 0o644)
         note(office, holder, verb="put", group=args[0], key=args[1], kept=said, secret_for=for_)
         return print(f"door: {args[0]} {args[1]} {'held already' if said == 'same' else 'sealed'}")
     if verb == "get" and len(args) == 2:
