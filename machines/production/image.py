@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.12,<3.13"
-# dependencies = ["pyyaml", "huggingface_hub", "torch", "diffusers>=0.36", "transformers", "accelerate", "safetensors", "sentencepiece"]
+# dependencies = ["pyyaml", "huggingface_hub", "torch==2.11.0", "diffusers==0.43.0", "transformers==5.24.1", "accelerate==1.16.0", "safetensors", "sentencepiece"]
 # [tool.uv.sources]
 # torch = { index = "pytorch-cu128" }
 # [[tool.uv.index]]
@@ -142,7 +142,7 @@ def run(o, model, node):
     (part / "order.json").write_text(json.dumps(o, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     t = time.time()
-    pipe = DiffusionPipeline.from_pretrained(src, torch_dtype=torch.bfloat16)
+    pipe = DiffusionPipeline.from_pretrained(src, dtype=torch.bfloat16)
     pipe.enable_model_cpu_offload()
     loaded = round(time.time() - t, 1)
     torch.cuda.reset_peak_memory_stats()

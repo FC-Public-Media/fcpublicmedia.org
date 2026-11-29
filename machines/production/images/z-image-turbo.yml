@@ -5,6 +5,7 @@ repo: Tongyi-MAI/Z-Image-Turbo
 revision: f332072aa78be7aecdf3ee76d5c247082da564a6
 steps: 9
 guidance: 0
+vram: 13500
 size: 32848305533
 why: "text to image in 8 steps on one 16 GB card; single-stream DiT, Qwen3-4B reads the prompt"
 files:
