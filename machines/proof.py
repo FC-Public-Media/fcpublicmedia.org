@@ -411,7 +411,8 @@ def keep(full, m, tree, text, logs, when, under=""):
     at = "%s%s/%s" % (under, tree, stamp)
     files = {at + ".proof": text.encode()}
     files.update({"%s.step-%s.log" % (at, n): b for n, b in logs.items()})
-    return commit_files(m, BRANCH, files, "Proof of %s%s: %s\n\n%s" % (under, tree[:12], f.get("result", "?"), f.get("made", "")))
+    said = f.get("result", "?") + ("; lan " + f["lan-result"] if f.get("lan-result") else "")
+    return commit_files(m, BRANCH, files, "Proof of %s%s: %s\n\n%s" % (under, tree[:12], said, f.get("made", "")))
 
 
 def waiting(full):

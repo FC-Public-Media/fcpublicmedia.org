@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """On the LAN, as this machine: its key at the origin, pull, the library, names, Helm. Writes go to scratch only."""
+import importlib.machinery
 import importlib.util
 import json
+import re
 import os
 import pathlib
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import urllib.request
 
@@ -86,6 +90,27 @@ class Lan(unittest.TestCase):
             board = json.load(r)
         self.assertIn("deploy", board)
 
+
+    def test_channel_97_is_advancing(self):
+        loader = importlib.machinery.SourceFileLoader("fetch_on_the_lan", str(REPO / "machines" / "broadcast" / "fetch"))
+        fetch = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+        loader.exec_module(fetch)
+        insecure = ssl._create_unverified_context()          # the box's certificate names its public name, not its address
+        def read(url):
+            with urllib.request.urlopen(url, timeout=20, context=insecure) as r:
+                return r.read().decode()
+        base = fetch.SOURCE.rsplit("/", 1)[0]
+        variant = next(l for l in read(fetch.SOURCE).splitlines() if l and not l.startswith("#"))
+        def look():
+            text = read(base + "/" + variant)
+            seq = int(re.search(r"#EXT-X-MEDIA-SEQUENCE:(\d+)", text).group(1))
+            at = (re.findall(r"#EXT-X-PROGRAM-DATE-TIME:(\S+)", text) or ["?"])[-1]
+            return seq, at, int(re.search(r"#EXT-X-TARGETDURATION:(\d+)", text).group(1))
+        a, _, every = look()
+        time.sleep(every + 5)
+        b, at, _ = look()
+        print("channel 97: sequence %d -> %d; newest segment %s" % (a, b, at))
+        self.assertGreater(b, a, "channel 97's stream has not moved since %s" % at)
 
 if __name__ == "__main__":
     unittest.main()
