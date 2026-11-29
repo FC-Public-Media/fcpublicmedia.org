@@ -222,6 +222,12 @@ function EnsureServer {
     $why = Get-Content $err -ErrorAction SilentlyContinue | Where-Object { $_ -match '^Error:' } | Select-Object -Last 1
     if ($why) { Say ("the last server stopped: {0}" -f $why) }
     KeepBookmark
+    # Sessions start in this checkout, so Claude trusts it as a person accepting its dialog would (machines/claude-trust).
+    $uv = Uv
+    if ($uv) {
+        $t = & $uv run --no-project --python 3.12 python (Join-Path $Mirror "machines\claude-trust") $Mirror 2>&1
+        if ($t -match '^trusted (?!already)') { Say ("server: {0}" -f $t) }
+    }
     # Hidden, with redirected input and output: under conhost --headless a refused server left silently.
     # With its home session (no --no-create-session-in-dir): only then does it read its bookmark.
     $a = "remote-control --debug-file `"$(Join-Path $State 'server.log')`""
@@ -234,12 +240,16 @@ function EnsureServer {
     } catch { Say ("could not start the root's server: {0}" -f $_) }
 }
 
+function Uv {
+    @((Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\uv.exe"),
+      (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uv.exe")) |
+      Where-Object { Test-Path $_ } | Select-Object -First 1
+}
+
 function Screens {
     # The crew's desktop half (its supervisor has no desktop); else, on bay 1, the screen trove.
     $crew = Join-Path $Mirror "machines\crew.py"
-    $uv = @((Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Links\uv.exe"),
-            (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\uv.exe")) |
-          Where-Object { Test-Path $_ } | Select-Object -First 1
+    $uv = Uv
     if ((Test-Path $crew) -and $uv) {
         & $uv run --no-project --python 3.12 --with pyyaml $crew desktop $Job 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { Say "crew: desktop pass failed ($LASTEXITCODE)" }

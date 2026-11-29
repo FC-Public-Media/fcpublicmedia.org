@@ -14,6 +14,7 @@ Test the library's x-ray: python3 machines/test_library.py
 Test the workshed: python3 machines/test_workshed.py
 Test the consoles and places: python3 machines/test_consoles.py
 Test fcpm against its verbs: python3 machines/test_fcpm.py
+Test Claude trusting a checkout: python3 machines/test_claude_trust.py
 Test the crew's supervisor: python3 machines/test_crew.py
 Test the tier reader: python3 site/bin/test_sync_tiers.py
 Test the subscription repricing: python3 site/bin/test_reprice_subscriptions.py

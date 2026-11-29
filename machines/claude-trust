@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+"""claude-trust FOLDER -- Claude Code trusts FOLDER, as accepting its trust dialog would; the rest of ~/.claude.json is kept."""
+import json
+import os
+import pathlib
+import sys
+
+folder = os.path.abspath(sys.argv[1])
+cfg = pathlib.Path(os.environ.get("FCPM_CLAUDE_JSON") or pathlib.Path.home() / ".claude.json")
+data = json.loads(cfg.read_text(encoding="utf-8")) if cfg.exists() else {}
+projects = data.setdefault("projects", {})
+changed = False
+for key in {folder, folder.replace("\\", "/")}:            # Windows paths are kept with forward slashes
+    entry = projects.setdefault(key, {})
+    if entry.get("hasTrustDialogAccepted") is not True:
+        entry["hasTrustDialogAccepted"] = True
+        changed = True
+if changed:
+    tmp = cfg.with_name(cfg.name + ".fcpm-trust")
+    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    os.replace(tmp, cfg)
+print(("trusted" if changed else "trusted already"), folder)
