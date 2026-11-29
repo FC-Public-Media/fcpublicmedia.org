@@ -113,7 +113,6 @@ Plans that once had their own docs are here in a few lines; git history has the 
 
 - Payments are not switched on; what remains is the status table. docs/payments.md#before-charging
 - Nothing reads `stripe.live` or `stripe.publishable_key`; the buy button that should does not exist. site/_data/payments.yml
-- `/join/`'s tiers are `site/_data/tiers.json`, read from the site-worker's `prices.js` by `sync-tiers.py --catalog`; reading them from Stripe needs a `SYNC_STRIPE_API_KEY` (machines/digitization/keys.yml, `stripe-sync`) and `membership:<slug>` lookup keys. docs/payments.md#tiers
 - Each tier carries a hand-written `copy` line in `tiers.json`, but `sync-tiers.py` rewrites the file from its source and would drop them: it should keep `copy` per `sku` across a sync. site/bin/sync-tiers.py
 - À la carte: renting a space by itself when it's underused (`fcpm.classes.rate` is the only rate written down, $50/hr, for teaching). Not a tier, not in `tiers.json` or the worker's `prices.js`, and nothing on `/join/` or `/reserve/` offers it yet. Decide where it lives: a `tiers.json` entry with copy and no checkout, its own price in `prices.js`, or a line by the studio request on `/reserve/`. site/_data/tiers.json
 - The site-worker charges from its own `prices.js`, edited there; `/join/` reads it back with `sync-tiers.py --catalog`. Once the tiers are Stripe Prices it should charge by lookup key, and `reprice-subscriptions.py`'s reading of `prices.js` goes with it. FC-Public-Media/site-worker

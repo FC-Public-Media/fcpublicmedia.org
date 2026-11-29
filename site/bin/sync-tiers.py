@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Pull the membership tiers into site/_data/tiers.json, from Stripe or from what the site-worker charges.
+"""Pull the membership tiers into site/_data/tiers.json, from what the site-worker charges.
 
-    keys run stripe-sync -- python3 site/bin/sync-tiers.py
-    python3 site/bin/sync-tiers.py --file prices.json     # a saved /v1/prices response
     python3 site/bin/sync-tiers.py --catalog ../site-worker/src/prices.js
+    python3 site/bin/sync-tiers.py --file prices.json     # a saved Stripe /v1/prices response
 
 `--catalog` reads the site-worker's own price list, which /checkout charges from, until Stripe holds the
 prices; each `membership:` item that renews yearly is a tier, its name without " membership".
@@ -18,36 +17,9 @@ import argparse
 import json
 import os
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 
-API = "https://api.stripe.com/v1"
 OUT = os.path.join(os.path.dirname(__file__), "..", "_data", "tiers.json")
 PREFIX = "membership:"
-
-
-def fetch(key):
-    """Every active recurring price, its product expanded, across pages."""
-    prices, after = [], None
-    while True:
-        query = [("active", "true"), ("type", "recurring"), ("limit", "100"),
-                 ("expand[]", "data.product")]
-        if after:
-            query.append(("starting_after", after))
-        request = urllib.request.Request(
-            f"{API}/prices?{urllib.parse.urlencode(query)}",
-            headers={"Authorization": f"Bearer {key}"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                page = json.load(response)
-        except urllib.error.HTTPError as error:
-            raise SystemExit(f"Stripe answered {error.code}: {error.read().decode(errors='replace')}")
-        prices.extend(page.get("data") or [])
-        if not page.get("has_more") or not page.get("data"):
-            return prices
-        after = page["data"][-1]["id"]
 
 
 def dollars(cents):
@@ -109,8 +81,8 @@ def from_catalog(source):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--file", help="Read a saved /v1/prices response instead of asking Stripe.")
-    parser.add_argument("--catalog", help="Read the site-worker's src/prices.js instead of asking Stripe.")
+    parser.add_argument("--file", help="Read a saved Stripe /v1/prices response.")
+    parser.add_argument("--catalog", help="Read the site-worker's src/prices.js.")
     args = parser.parse_args(argv)
 
     if args.catalog:
@@ -120,13 +92,7 @@ def main(argv=None):
         with open(args.file, encoding="utf-8") as handle:
             prices = json.load(handle).get("data") or []
     else:
-        key = os.environ.get("SYNC_STRIPE_API_KEY", "")
-        if not key:
-            raise SystemExit("No SYNC_STRIPE_API_KEY. Run under `keys run stripe-sync`; see docs/payments.md#keys.")
-        # Read-only by construction: a restricted key, never the account's secret key.
-        if not key.startswith("rk_"):
-            raise SystemExit("SYNC_STRIPE_API_KEY must be a restricted key (rk_…) that can only read prices and products.")
-        prices = fetch(key)
+        parser.error("say where the tiers come from: --catalog (the site-worker's prices.js) or --file")
     if not args.catalog:
         found, skipped = tiers(prices)
     for reason in skipped:
