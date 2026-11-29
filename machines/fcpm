@@ -19,7 +19,11 @@ does() {
 }
 
 # Not on this machine: say what stands in, and exit 3, apart from a failure.
-not_here() { echo "fcpm $cmd: not on this machine: $*" >&2; exit 3; }
+# A verb this machine does not do is no verb here, however fcpm.yml says it is done elsewhere.
+no_verb() { echo "fcpm: no verb '$cmd' here. fcpm help" >&2; exit 2; }
+worn() { SYNC_CHECK=0 "$HERE/sync" 2>/dev/null | awk '$1 == "profile" { print $2 }'; }
+carried() { for j in $(worn); do [ -f "$HERE/$j/$1.ps1" ] && { echo "$HERE/$j/$1.ps1"; return 0; }; done; return 1; }
+pooled() { for j in $(worn); do grep -qs '^held  *\.\./pool\.ps1' "$HERE/$j/MANIFEST" && return 0; done; return 1; }
 
 profile() { "$HERE/sync" 2>/dev/null | awk '$1 == "profile" { print $2; exit }'; }
 
@@ -46,7 +50,7 @@ ps1() {
 
 cmd=${1:-watch}; [ $# -gt 0 ] && shift
 d=$(does "$cmd")
-[ -n "$d" ] && ! printf '%s\n' "$d" | grep -qv '^not:' && not_here "$(printf '%s\n' "$d" | sed 's/^not: *//' | head -n 1)"
+[ -n "$d" ] && ! printf '%s\n' "$d" | grep -qv '^not:' && no_verb
 case "$cmd" in
   watch)     exec "$HERE/watch" ;;
   status)    exec "$HERE/sync" ;;
@@ -122,22 +126,16 @@ case "$cmd" in
     esac ;;
   pool)
     # The bays' pool, where the profile's MANIFEST holds it (`held ../pool.ps1`): the mirror's file, as the task runs it.
-    p=$(profile)
-    grep -qs '^held  *\.\./pool\.ps1' "$HERE/$p/MANIFEST" || { echo "fcpm: ${p:-this machine} keeps no pool"; exit 0; }
+    pooled || no_verb
     ps1 "$HERE/pool.ps1" "$@" ;;
   runnables) exec "$REPO/machines/runnables" "$@" ;;
   recorder)  ps1 "$REPO/troves/recorder/obs.ps1" "$@" ;;
   env)       ps1 "$REPO/troves/recorder/env.ps1" "$@" ;;
   roku)      ps1 "$REPO/troves/roku/roku.ps1" "$@" ;;
   screen)    ps1 "$REPO/troves/kiosk-screen/screen.ps1" "$@" ;;
-  audition)
-    p=$(profile)
-    [ -f "$HERE/$p/audition.ps1" ] || { echo "fcpm: ${p:-this machine} carries no Audition panel"; exit 0; }
-    ps1 "$HERE/$p/audition.ps1" "$@" ;;
-  drobo|share|audit|model|helm)
-    p=$(profile)
-    [ -f "$HERE/$p/$cmd.ps1" ] || { echo "fcpm: ${p:-this machine} carries no $cmd"; exit 0; }
-    ps1 "$HERE/$p/$cmd.ps1" "$@" ;;
+  audition|drobo|share|audit|model|helm)
+    f=$(carried "$cmd") || no_verb
+    ps1 "$f" "$@" ;;
   pools)
     pyrun --with pyyaml "$REPO/troves/pools/pools.py" "$@" ;;
   crew)
@@ -188,20 +186,23 @@ case "$cmd" in
     pyrun --with pyserial "$REPO/troves/ti-89/cable/link.py" "$@" ;;
   hear|say)  exec python3 "$HERE/loudspeaker" "$cmd" "$@" ;;
   help|-h|--help)
-    awk -v plat="$PLAT" '
+    # What this machine does, from fcpm.yml: its platform's, less the profile's own verbs it does not carry.
+    lacks=""
+    if [ "$PLAT" = windows ]; then
+      for v in audition drobo share audit model helm; do carried "$v" >/dev/null || lacks="$lacks $v"; done
+      pooled || lacks="$lacks pool"
+    fi
+    awk -v plat="$PLAT" -v lacks=" $lacks " '
       function val(s) { sub(/^[^:]*:[ ]*/, "", s); gsub(/^"|"$/, "", s); return s }
       function flush() {
-        if (v == "") return
-        c = "fcpm " v (a != "" ? " " a : "")
-        if (p ~ /^not:/) away = away sprintf("  %s\n      %s\n", c, substr(p, 6))
-        else here = here sprintf("  %s\n      %s\n", c, s)
+        if (v == "" || p == "" || p ~ /^not:/ || index(lacks, " " v " ")) return
+        here = here sprintf("  %s\n      %s\n", "fcpm " v (a != "" ? " " a : ""), s)
       }
       /^  - verb:/        { flush(); v = val($0); a = s = p = ""; next }
       /^    args:/        { a = val($0); next }
       /^    says:/        { s = val($0); next }
       $0 ~ "^    " plat ":" { p = val($0); next }
-      END { flush(); printf "fcpm, on %s:\n%s", plat, here
-            if (away != "") printf "\nNot on %s yet, and what stands in:\n%s", plat, away }
+      END { flush(); printf "fcpm, here:\n%s", here }
     ' "$HERE/fcpm.yml" ;;
-  *) echo "fcpm: no verb '$cmd'. fcpm help" >&2; exit 2 ;;
+  *) no_verb ;;
 esac

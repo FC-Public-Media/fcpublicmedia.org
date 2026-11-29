@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fcpm and machines/fcpm.yml name the same verbs; a verb this platform lacks says what stands in and exits 3;
+"""fcpm and machines/fcpm.yml name the same verbs; a verb this platform lacks is no verb here, as a typo is;
 machines/pull brings a checkout named at GitHub from the origin instead.
 
     python3 machines/test_fcpm.py
@@ -62,21 +62,17 @@ class Run(unittest.TestCase):
     def run_(self, *args):
         return subprocess.run(list(args), env=self.env, capture_output=True, text=True, timeout=60)
 
-    def test_not_here_exits_3_with_the_stand_in(self):
-        r = self.run_("sh", str(FCPM), AWAY["verb"])
-        self.assertEqual(r.returncode, 3, r.stderr)
-        self.assertIn(str(AWAY[PLAT])[4:].strip(), r.stderr)
+    def test_a_verb_done_elsewhere_is_no_verb_here(self):
+        for verb in (AWAY["verb"], "pull", "nonsense"):
+            r = self.run_("sh", str(FCPM), verb)
+            self.assertEqual((r.returncode, r.stderr), (2, f"fcpm: no verb '{verb}' here. fcpm help\n"))
 
-    def test_pull_points_to_install(self):
-        r = self.run_("sh", str(FCPM), "pull")
-        self.assertEqual(r.returncode, 3, r.stderr)
-        self.assertIn("fcpm install brings in the latest", r.stderr)
-
-    def test_help_lists_what_stands_in(self):
+    def test_help_lists_only_what_is_here(self):
         r = self.run_("sh", str(FCPM), "help")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("fcpm install [JOB]", r.stdout.split("Not on " + PLAT)[0])
-        self.assertIn("fcpm " + AWAY["verb"], r.stdout.split("Not on " + PLAT)[1])
+        self.assertIn("fcpm install [JOB]", r.stdout)
+        self.assertNotIn("fcpm " + AWAY["verb"] + " ", r.stdout)
+        self.assertNotIn("Not on", r.stdout)
 
     def test_pull_from_the_origin(self):
         origin = self.home / "origin"

@@ -1,6 +1,6 @@
 # fcpm.yml: each fcpm verb, once, for every platform. fcpm reads it before it runs a verb, `fcpm help` prints it,
 # and the board (machines/kiosk/door.py) shows it. `windows:` and `linux:` (the Pi too) name what does the verb
-# there; "not: ..." says it cannot yet and what stands in, and fcpm says that and exits 3.
+# there; "not: ..." is what stands in elsewhere, for the board: to fcpm it is no verb here.
 # `board: switch` puts a control on the board: shown to all, flipped from that computer only.
 
 verbs:
@@ -31,12 +31,6 @@ verbs:
     says: "this machine as its profile says: the latest brought in, then put on (its files, engines and system steps). A person runs this"
     windows: "machines/pull, machines/sync install, the engines"
     linux: "machines/pull, machines/sync install, the engines"
-
-  - verb: pull
-    args: ""
-    says: "part of install now"
-    windows: "not: fcpm install brings in the latest and puts it on"
-    linux: "not: fcpm install brings in the latest and puts it on"
 
   - verb: check
     args: ""
