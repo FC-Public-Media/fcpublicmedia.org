@@ -631,8 +631,104 @@ def birth_reply(reply, meta):
     try:
         said = keychain_put("birth", job, key + "\n")
     except Refused as no:
-        return "not let in: %s" % no
+        if "change of identity" not in str(no):
+            return "not let in: %s" % no
+        branch = ask_rotation(job, key, host)
+        return None, ("asked: %s's new key from %s waits on its merge (branch %s; its pull request opens once the relay "
+                      "carries it)" % (job, host or "?", branch))
     return None, "in the keychain: %s's key from %s (%s)" % (job, reply.get("host") or "?", said)
+
+
+# ---- a key changed by merge: a born job's new key is asked for as a branch and its pull request ----
+
+def keys_repo():
+    return STATE / "keys.git"         # where a key's change is made, a bare copy of the origin's repository
+
+
+def prs_file():
+    return STATE / "prs.json"         # pull requests to open once the relay has carried their branches
+
+
+def git(*args, cwd=None, input=None, env=None, check=True):
+    return subprocess.run(["git", *args], cwd=cwd, input=input, env=env, capture_output=True, text=True, check=check)
+
+
+def ask_rotation(job, key, host):
+    """A born job's new key, asked for as a branch changing its KEYHOLDERS line; the merge is the consent."""
+    line = " ".join(key.split()[:2])
+    KEYS, PRS = keys_repo(), prs_file()
+    waiting = json.loads(PRS.read_text()) if PRS.exists() else {}
+    for branch, pr in waiting.items():
+        if pr.get("job") == job and pr.get("key") == line:
+            return branch
+    if not (KEYS / "HEAD").exists():
+        git("init", "-q", "--bare", str(KEYS))
+        git("-C", str(KEYS), "remote", "add", "origin", git("-C", str(ROOT), "remote", "get-url", "origin").stdout.strip())
+    git("-C", str(KEYS), "fetch", "-q", "origin", "+refs/heads/main:refs/heads/main",
+        env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    old = git("-C", str(KEYS), "show", "main:machines/origin/KEYHOLDERS").stdout
+    today = datetime.date.today().isoformat()
+    rows, found = [], False
+    for row in old.splitlines():
+        w = row.split("#", 1)[0].split()
+        if len(w) >= 4 and w[1] == job:
+            row, found = "%-13s %-13s %s  %s" % (w[0], job, line, today), True
+        rows.append(row)
+    if not found:
+        rows.append("%-13s %-13s %s  %s" % ("machine", job, line, today))
+    new = "\n".join(rows) + "\n"
+    blob = git("-C", str(KEYS), "hash-object", "-w", "--stdin", input=new).stdout.strip()
+    index = STATE / "keys.index"
+    ienv = dict(os.environ, GIT_INDEX_FILE=str(index))
+    git("-C", str(KEYS), "read-tree", "main", env=ienv)
+    git("-C", str(KEYS), "update-index", "--cacheinfo", "100644,%s,machines/origin/KEYHOLDERS" % blob, env=ienv)
+    tree = git("-C", str(KEYS), "write-tree", env=ienv).stdout.strip()
+    index.unlink(missing_ok=True)
+    who = ["-c", "user.name=" + git("-C", str(ROOT), "config", "user.name", check=False).stdout.strip(),
+           "-c", "user.email=" + git("-C", str(ROOT), "config", "user.email", check=False).stdout.strip()]
+    sign = ["-c", "gpg.format=ssh", "-c", "user.signingkey=" + git("-C", str(ROOT), "config", "user.signingkey",
+                                                                    check=False).stdout.strip()]
+    msg = "KEYHOLDERS: %s's new key, from %s\n\n%s was born already with another key; this asks for the change." % (
+        job, host or "?", job)
+    made = git("-C", str(KEYS), *who, *sign, "commit-tree", "-S", tree, "-p", "main", "-m", msg, check=False)
+    if made.returncode:                    # the signing key is locked: the change is still asked for, unsigned
+        made = git("-C", str(KEYS), *who, "commit-tree", tree, "-p", "main", "-m", msg)
+    commit = made.stdout.strip()
+    branch = "keys/%s-%s" % (job, datetime.datetime.now().strftime("%Y%m%d-%H%M"))
+    git("-C", str(KEYS), "push", "-q", "origin", "%s:refs/heads/%s" % (commit, branch),
+        env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+    waiting[branch] = {"job": job, "key": line, "host": host, "commit": commit,
+                       "title": "KEYHOLDERS: %s's new key, from %s" % (job, host or "?"),
+                       "body": ("%s was born already with another key, so this new key from %s is a change of identity. "
+                                "Merging it is the consent: KEYHOLDERS changes on main, the origin's door takes the new "
+                                "key within a minute, and the keychain's born key follows main." % (job, host or "?"))}
+    PRS.write_text(json.dumps(waiting, indent=1))
+    return branch
+
+
+def open_prs():
+    """Each asked-for branch's pull request, once the relay has carried it."""
+    PRS = prs_file()
+    waiting = json.loads(PRS.read_text()) if PRS.exists() else {}
+    if not waiting:
+        return []
+    hub = re.sub(r"^https://github\.com/|\.git$", "", git("-C", str(ROOT), "remote", "get-url", "github", check=False).stdout.strip())
+    if not hub:
+        return []
+    out = []
+    for branch, pr in list(waiting.items()):
+        here = subprocess.run(["gh", "api", "repos/%s/branches/%s" % (hub, branch), "--jq", ".commit.sha"],
+                              capture_output=True, text=True)
+        if here.returncode or not here.stdout.strip().startswith(pr["commit"][:12]):
+            continue                       # not carried yet
+        made = subprocess.run(["gh", "pr", "create", "--repo", hub, "--base", "main", "--head", branch,
+                               "--reviewer", "tiliv", "--title", pr["title"], "--body", pr["body"]],
+                              capture_output=True, text=True)
+        if made.returncode == 0 or "already exists" in made.stderr:
+            del waiting[branch]
+            out.append((branch, (made.stdout or made.stderr).strip().splitlines()[-1:]))
+    PRS.write_text(json.dumps(waiting, indent=1))
+    return out
 
 
 # ---- an ask of the library (wizard:library+ask, +urgent), set down in the library's inbox at its helm ----
@@ -771,8 +867,18 @@ def examine(reply, meta):
     return None, note
 
 
+_opened = [0.0]
+
+
 def take():
-    """One pass: every bottle in the inbox is read, then moved to applied/ or held/. Returns the verdicts."""
+    """One pass: every bottle in the inbox is read, then moved to applied/ or held/. Returns the verdicts. Once a
+    minute, the pull requests asked for that the relay has carried are opened (open_prs)."""
+    if time.time() - _opened[0] >= 60:
+        _opened[0] = time.time()
+        try:
+            open_prs()
+        except Exception as exc:          # GitHub out of reach: the next minute tries again
+            log({"name": "prs", "error": repr(exc)})
     inbox = STATE / "inbox"
     if not inbox.is_dir():
         return []
