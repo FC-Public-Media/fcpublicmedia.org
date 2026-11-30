@@ -16,3 +16,7 @@ sites:
   wix:
     serve: [wix]
     root: wix/site                      # the Wix site, photocopied (submodule `wix`): no build
+  bulletin-board:
+    serve: [bulletin]
+    export: FC-Public-Media/bulletin-board   # what channel 97 shows between programs (docs/programming.md)
+    proved: true

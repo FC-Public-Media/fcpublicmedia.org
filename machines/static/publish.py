@@ -4,11 +4,13 @@
     python3 machines/static/publish.py          publish what moved; a site that did not is left be
     python3 machines/static/publish.py list     each name, its site and the folder behind it
     python3 machines/static/publish.py push     push every site that is up here to the static host
+    python3 machines/static/publish.py copy SITE DIR   an exported site, as it would be published, into DIR
 
 What moves is pushed to the static host too (./deploy, static.local, FCPM_STATIC_HOST): this machine
 builds, the host serves. A site with `export: owner/repo` is that repository's main as committed, by
 `git archive`, so a submodule (a private mount) comes out empty by construction: nothing is built. It
-is taken from the origin (FCPM_ORIGIN_URL). A site with none of build, root or export is pushed by its own project.
+is taken from the origin (FCPM_ORIGIN_URL); with `proved: true`, the newest commit on main whose tree DJ has
+passed (machines/proof.py) instead. A site with none of build, root or export is pushed by its own project.
 
 Each site goes to <sites>/<site>/<rev>, then <site>/current points at it, and every LAN name
 lan.yml gives the site is a link by-name/<name> -> ../<site>/current, which nginx serves by Host.
@@ -84,11 +86,38 @@ def export_rev(full):
                           capture_output=True, text=True).stdout.strip() or None
 
 
-def export(full, dest):
-    """owner/repo's main, as committed, into dest: `git archive`, so a gitlink is an empty folder."""
+def proved_rev(full, root=ROOT, bare=None):
+    """The newest of main's last 50 commits whose tree has a good, passed proof on the repository's retain/proofs."""
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(ROOT / "machines"))
+    import proof
+    bare = bare or CACHE / (full + ".git")
+    proof.git(bare, "fetch", "-q", "%s/%s" % (ORIGIN_URL, full), "+refs/heads/retain/proofs:refs/proofs", check=False)
+    kept = proof.git(bare, "ls-tree", "-r", "--name-only", "refs/proofs", check=False).stdout.split()
+    for line in proof.git(bare, "log", "-50", "--format=%h %T", "main").stdout.splitlines():
+        commit, tree = line.split()
+        for name in sorted((n for n in kept if n.startswith(tree + "/") and n.endswith(".proof")), reverse=True):
+            text = proof.git(bare, "show", "refs/proofs:" + name).stdout
+            if proof.verify(text, root)[0] and proof.passed(text):
+                return commit
+    return None
+
+
+def site_rev(name, site):
+    """The commit an exported site is published at, or None."""
+    at = export_rev(site["export"])
+    if at and site.get("proved"):
+        at = proved_rev(site["export"])
+        if not at:
+            print("%s: no commit on main has a passed proof yet" % name, file=sys.stderr)
+    return at
+
+
+def export(full, dest, rev="main"):
+    """owner/repo at rev, as committed, into dest: `git archive`, so a gitlink is an empty folder."""
     bare = CACHE / (full + ".git")
     dest.mkdir(parents=True)
-    a = subprocess.Popen(["git", "-C", str(bare), "archive", "main"], stdout=subprocess.PIPE)
+    a = subprocess.Popen(["git", "-C", str(bare), "archive", rev], stdout=subprocess.PIPE)
     t = subprocess.run(["tar", "-x", "-C", str(dest)], stdin=a.stdout)
     a.stdout.close()
     return a.wait() == 0 and t.returncode == 0
@@ -111,7 +140,7 @@ def publish(name, site):
         return True                     # pushed by its own project (`fcpm deploy`)
     out = SITES / name
     if site.get("export"):
-        at = export_rev(site["export"])
+        at = site_rev(name, site)
     elif site.get("build"):
         at = rev(site.get("from") or ["."])
     else:
@@ -127,7 +156,7 @@ def publish(name, site):
     new = out / (at + ".new")
     shutil.rmtree(new, ignore_errors=True)
     if site.get("export"):
-        ok = export(site["export"], new)
+        ok = export(site["export"], new, at)
     elif site.get("build"):
         ok = subprocess.run([str(ROOT / site["build"]), str(new)], cwd=ROOT).returncode == 0
     else:
@@ -183,6 +212,14 @@ def main(argv):
         for name, site in sorted(by.items()):
             print("%-36s %-6s %s" % (name, site, SITES / site / "current"))
         return 0
+    if argv[:1] == ["copy"] and len(argv) == 3:
+        site = known.get(argv[1]) or {}
+        at = site.get("export") and site_rev(argv[1], site)
+        if not at:
+            return 1
+        dest = pathlib.Path(argv[2])
+        shutil.rmtree(dest, ignore_errors=True)
+        return 0 if export(site["export"], dest, at) else 1
     if argv[:1] == ["push"]:
         return 0 if all([push(n) for n, s in known.items() if s.get("build") or s.get("root") or s.get("export")]) else 1
     if not wears(lan_mod):
