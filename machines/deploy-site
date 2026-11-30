@@ -34,6 +34,7 @@ done_with_copy() { git -C "$ROOT" worktree remove --force "$COPY"; rmdir "$(dirn
 cd "$COPY"
 # Member sites are built into site/member-sites/, beside the site (docs/members.md).
 py machines/static/build-sites.py --publish >/dev/null 2>&1 || echo "member sites: not built; the site goes up without them"
+py machines/static/publish.py copy bulletin-board site/bulletin-board || echo "bulletin board: no proved copy; the site goes up without it"
 
 cd "$COPY/site"
 # The commit, for wizards' replies (`at`, the form's version): _revision.yml is never published.

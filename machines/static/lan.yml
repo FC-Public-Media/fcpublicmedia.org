@@ -7,4 +7,5 @@ domain: fcpublicmedia.local
 shared:
   www: site
   wix: wix
+  bulletin: bulletin-board
   you: members       # member projects without a name of their own: you.fcpublicmedia.local/<show>/

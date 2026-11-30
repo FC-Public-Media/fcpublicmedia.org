@@ -7,6 +7,21 @@ allows any origin. The site snapshots it at build time into plain, indexable HTM
 is the "on now" strip (`site/assets/js/onair.js`), which stays hidden if the request fails.
 Changing anything on the box (our show fields, the schedule) takes a token: [machines/broadcast/PROFILE.md](../machines/broadcast/PROFILE.md).
 
+## The bulletin board
+
+What channel 97 shows between programs is `FC-Public-Media/bulletin-board`, a repository of its own on the
+origin: one page and `board.yml`, the words on it. Its README says how to change it and the addresses OBS
+and Cablecast use. DJ proves it by its `.checks`; the static side serves the newest commit on its main with a
+passed proof at `bulletin.fcpublicmedia.local` (`proved: true` in `machines/static/sites.yml`), and
+`deploy-site` puts the same commit at `/bulletin-board/` on the site, which is where Cablecast's CG,
+on the building's network, can reach it.
+
+The CG has an API of its own, `/CablecastCGAPI/` (the Carousel API), separate from the one above, and it takes
+a FrontDoor login (Basic auth), not the token: keychain group `cablecast-login`. Its model: a CG channel is
+the whole screen; zones are boxes on it; each zone plays a list of bulletins (picture, video, clock,
+weather, RSS, schedule, crawl, or *interactive*, a web page by its address). Reads of zones and
+bulletins need no login (`/CablecastCGAPI/public/zones`).
+
 ## Sync jobs
 
 | script in `site/bin/` | reads | writes | run by |

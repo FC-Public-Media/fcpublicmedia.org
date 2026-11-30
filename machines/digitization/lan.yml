@@ -11,6 +11,7 @@ shared:
   helm: board        # the same board, by its older name, so links and posters made with it still work
   www: site          # the static job's sites (../static/sites.yml): the public site, as built here. www is the site
   wix: wix           # the Wix site, photocopied, until the board retires it
+  bulletin: bulletin-board  # what channel 97 shows between programs (../static/sites.yml)
   ch97: broadcast    # the broadcast job's page: the channel's day, laid, beside Cablecast's (broadcast/ch97)
 
 # <hostname>.fcpublicmedia.local is this machine's directory: its gear, each one level deeper

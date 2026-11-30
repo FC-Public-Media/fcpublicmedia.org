@@ -23,6 +23,7 @@ Test the kiosk artifact builder: python3 machines/kiosk/test_build_kiosk.py
 Check the kiosk artifact is not stale: python3 machines/kiosk/build-kiosk.py --check
 Test the asks queue: python3 machines/digitization/test_asks.py
 Test the member sites' builder: python3 machines/static/test_build_sites.py
+Test a proved site is published at a proved commit: python3 machines/static/test_publish_proved.py
 Test the city catalog: python3 machines/digitization/test_city_catalog.py
 Test the city's shapes: python3 machines/digitization/test_city_shapes.py
 Test the helms: python3 machines/test_helms.py

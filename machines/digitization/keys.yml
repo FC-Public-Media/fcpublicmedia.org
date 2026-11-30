@@ -106,6 +106,20 @@ groups:
         from: "Cablecast, signed in as the secretary: the account's API tokens"
         issued: 2026-10-21
 
+  cablecast-login:
+    what: the bulletin board's pictures, crawl and web pages on channel 97's CG (Cablecast's Carousel API takes a FrontDoor login, not the token).
+    form: env
+    used by: "the bulletin-board project's push into Cablecast"
+    keys:
+      CABLECAST_USER:
+        may: name the FrontDoor account the board's changes are made as
+        from: "Cablecast FrontDoor: the secretary's user name, or a user made for the board"
+        issued: not held
+      CABLECAST_PASSWORD:
+        may: whatever that FrontDoor account may do in the CG (bulletins, zones, interactive sites)
+        from: "Cablecast FrontDoor: that account's password"
+        issued: not held
+
   youtube:
     what: the stream key channel 97's relay sends to.
     form: raw
