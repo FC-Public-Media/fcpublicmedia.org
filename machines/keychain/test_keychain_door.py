@@ -55,6 +55,17 @@ class Door(unittest.TestCase):
         self.assertEqual(self.door("keeper", "digitization", "unlock", PHRASE + "\n").returncode, 0)
         self.assertEqual(self.door("machine", "production", "get cloudflare TOKEN").stdout, "abc123")
 
+    def test_a_new_passphrase_without_the_old(self):
+        self.made()
+        self.door("keeper", "digitization", "put cloudflare TOKEN", "abc123")
+        self.assertEqual(self.door("machine", "production", "passphrase", "a new one here\n").returncode, 1)
+        self.assertEqual(self.door("keeper", "digitization", "passphrase", "a new one here\n").returncode, 0)
+        self.door("keeper", "digitization", "lock")
+        self.assertEqual(self.door("keeper", "digitization", "passphrase", "another one!\n").returncode, 1)
+        self.assertEqual(self.door("keeper", "digitization", "unlock", PHRASE + "\n").returncode, 1)
+        self.assertEqual(self.door("keeper", "digitization", "unlock", "a new one here\n").returncode, 0)
+        self.assertEqual(self.door("machine", "production", "get cloudflare TOKEN").stdout, "abc123")
+
     def test_protected_goes_to_its_ledger_and_keepers_only(self):
         self.made()
         self.door("keeper", "digitization", "put cloudflare TOKEN", "abc123")

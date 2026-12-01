@@ -13,6 +13,7 @@ kept apart from operations' (`projects`: public-run projects). Never prints a va
                         it by itself, so a key stored here is never only here
   keys keychain [NAME]  the keychain's state, and every key it holds (never a value); NAME for a secondary
   keys init | unlock | lock [NAME]   make, open or close the keychain: a keeper's, the passphrase in a window on this screen
+  keys passphrase [NAME]  a new passphrase for the open keychain, typed twice in a window; the old one is never asked
   keys backup [DIR]     the whole keychain, as one tar of ciphertext, into DIR (default ~/.local/state/fcpm/keychain);
                         a keeper's. Copy it to the card: it opens with nothing but the passphrase
   keys proof FILE       open a backup here with the passphrase (a window) and check every key in it against its
@@ -423,7 +424,7 @@ def keeper(verb, chain="keychain"):
     """init or unlock: the keychain's passphrase, asked in a window on this screen, sent once."""
     whose = "FCPM's keychain" if chain == "keychain" else f"the {chain} keychain"
     text = f"The passphrase of {whose}." if verb == "unlock" else \
-        f"A passphrase for {whose}: 8 characters at least. Whoever holds it can open every key in it."
+        f"A {'new ' if verb == 'passphrase' else ''}passphrase for {whose}: 8 characters at least. Whoever holds it can open every key in it."
     for _ in range(3):
         phrase = ask(f"Keychain: {verb}", text)
         if phrase is None:
@@ -433,7 +434,7 @@ def keeper(verb, chain="keychain"):
         text = f"That was {len(phrase)} characters; it takes 8 at least.\n\n" + text
     else:
         sys.exit("keys: three tries under 8 characters; nothing sent")
-    if verb == "init" and ask("Keychain: init", "The same passphrase again.") != phrase:
+    if verb in ("init", "passphrase") and ask(f"Keychain: {verb}", "The same passphrase again.") != phrase:
         sys.exit("keys: the two did not match; nothing sent")
     print("keys: the keychain is working on it (a minute on its box)")
     done = keychain(verb, stdin=phrase + "\n", chain=chain)
@@ -671,10 +672,10 @@ def main(argv):
         return backup(argv[1] if len(argv) == 2 else None)
     if argv[:1] == ["proof"] and len(argv) == 2:
         return proof(argv[1])
-    chain = argv[1] if argv[:1] in (["init"], ["unlock"], ["lock"], ["keychain"]) and len(argv) == 2 else "keychain"
+    chain = argv[1] if argv[:1] in (["init"], ["unlock"], ["passphrase"], ["lock"], ["keychain"]) and len(argv) == 2 else "keychain"
     if chain != "keychain" and not NAME.fullmatch(chain):
         sys.exit(f"keys: {chain} is not a keychain's name")
-    if argv[:1] in (["init"], ["unlock"]) and len(argv) <= 2:
+    if argv[:1] in (["init"], ["unlock"], ["passphrase"]) and len(argv) <= 2:
         return keeper(argv[0], chain)
     if argv[:1] in (["lock"], ["keychain"]) and len(argv) <= 2 or (argv[:2] == ["mint", "ssh"] and len(argv) == 3):
         argv = argv if argv[:1] == ["mint"] else argv[:1]
