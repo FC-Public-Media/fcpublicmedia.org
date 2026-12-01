@@ -28,6 +28,7 @@ install -m 644 "$HERE/mdns.allow" /etc/mdns.allow
 install -m 644 "$HERE/gai.conf" /etc/gai.conf
 sed -i 's/^hosts:.*/hosts:          files myhostname mdns4_minimal [NOTFOUND=return] mdns4 [NOTFOUND=return] resolve [!UNAVAIL=return] dns/' /etc/nsswitch.conf
 U=${SUDO_USER:-fcpm}; H=$(getent passwd "$U" | cut -d: -f6)
+case $FCPM_KEYS in ssh-*) printf '%s\n' "$FCPM_KEYS" | install -D -m 600 -o "$U" -g "$U" /dev/stdin "$H/.ssh/authorized_keys" ;; esac
 as() { runuser -u "$U" -- env HOME="$H" "$@"; }
 as sh -s "$NAME" "$HERE/origin.known" <<'USER'
 set -eu

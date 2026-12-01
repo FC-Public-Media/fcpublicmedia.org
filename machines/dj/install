@@ -13,14 +13,15 @@
 #
 # DISK must answer to SERIAL ("none" if it reports none), so the wrong disk is never the one erased. Debian, not
 # Alpine: NVIDIA's driver (the P4000's encoder) is built for glibc. Settings, with what they default to:
-#   FCPM_KEYS  ~/.ssh/id_ed25519.pub        who manages it (fcpm, sudo)
+#   FCPM_KEYS  the keychain's manage-dj     who manages it (fcpm, sudo); the install itself uses that key
 #   ROOM_TZ    America/Denver               the room's clock
 # See PROFILE.md.
 set -eu
 cd "$(dirname "$0")/../.."
 TARGET=${1:?root@HOST DISK SERIAL, or fcpm@dj.local}
 NAME=$(awk '$1=="linux" && $2=="Hostname" {print $3; exit}' machines/dj/names)
-FCPM_KEYS=${FCPM_KEYS:-$(cat ~/.ssh/id_ed25519.pub)}
+K=${FCPM_KEYCHAIN_SSH:-fcpm-keychain}
+FCPM_KEYS=${FCPM_KEYS:-$(ssh -o BatchMode=yes "$K" get manage-dj ssh.pub)}
 ROOM_TZ=${ROOM_TZ:-America/Denver}
 for v in "$FCPM_KEYS" "$ROOM_TZ" "$NAME"; do
   case $v in *\'*) echo "A setting holds a quote. Stopping."; exit 1;; esac
@@ -46,7 +47,8 @@ if [ $# -eq 3 ]; then
   ssh -o BatchMode=yes "$TARGET" poweroff || true
   echo "Powered off. Take the card out, then power it on: it is $NAME.local. Then: machines/dj/install fcpm@$NAME.local"
 else
-  K=${FCPM_KEYCHAIN_SSH:-fcpm-keychain}
+  ssh -o BatchMode=yes "$K" get manage-dj ssh > "$T/manage" && chmod 600 "$T/manage" || { echo "No manage-dj from the keychain."; exit 1; }
+  ssh() { command ssh -o IdentitiesOnly=yes -i "$T/manage" "$@"; }
   id=$(ssh -o BatchMode=yes "$K" get "identity-$NAME" ssh) || { echo "No identity-$NAME from the keychain (above)."; exit 1; }
   printf '%s\n' "$id" | ssh -o BatchMode=yes "$TARGET" "umask 077; mkdir -p ~/.ssh; cat > ~/.ssh/fcpm-$NAME"; unset id
   ssh -o BatchMode=yes "$K" get "identity-$NAME" ssh.pub | ssh -o BatchMode=yes "$TARGET" "cat > ~/.ssh/fcpm-$NAME.pub"
