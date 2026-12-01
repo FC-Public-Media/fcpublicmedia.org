@@ -51,6 +51,15 @@ class Proofs(unittest.TestCase):
         sh("git", "clone", "-q", "--bare", str(self.origin), str(self.m))
         self.tree = sh("git", "rev-parse", "main^{tree}", cwd=work)
 
+    def test_signers_name_the_signing_key_not_the_identity(self):
+        sh("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "signing", "-f", str(self.t / "dj-signing"))
+        signing = (self.t / "dj-signing.pub").read_text().split()[:2]
+        (self.root / "machines/SIGNERS").write_text("dj %s %s\n" % tuple(signing))
+        proof.KEY = self.t / "dj-signing"
+        s = self.statement()
+        self.assertTrue(proof.verify(s + proof.sign(s), self.root)[0])
+        self.assertFalse(proof.verify(self.signed("dj"), self.root)[0])
+
     def statement(self, by="dj", repo=REPO, result="passed 2 of 2"):
         return "\n".join([proof.FORMAT, "repo " + repo, "tree " + self.tree, "made main x", "by %s, here" % by,
                           "step 1 passed 1.0s exit 0 sha256 0 0B one", "step 2 passed 1.0s exit 0 sha256 0 0B two",

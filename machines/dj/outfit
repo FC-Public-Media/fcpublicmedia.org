@@ -50,6 +50,8 @@ Host fcpm-keychain
 # fcpm-identity <<<
 C
 ssh-keygen -R origin.local >/dev/null 2>&1 || true
+[ -f ~/.ssh/fcpm-$1-signing.pub ] && git config --global gpg.format ssh && git config --global commit.gpgsign true &&
+  git config --global user.signingkey ~/.ssh/fcpm-$1-signing.pub
 cat "$2" >> ~/.ssh/known_hosts
 W=~/code/work/fcpublicmedia.org
 git -C "$W" rev-parse -q --verify HEAD >/dev/null 2>&1 || { rm -rf "$W"
