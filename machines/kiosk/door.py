@@ -98,6 +98,18 @@ FRONT = int(os.environ.get("FCPM_DOOR_FRONT") or PORT)
 # only the intake: the depot and the wall are the media node's, and a second writer would fight it.
 WATCH = set((os.environ.get("FCPM_DOOR_WATCH") or "commit,depot,wall,camera,replies").split(","))
 LOOPBACK = ("127.0.0.1", "::1", "::ffff:127.0.0.1")
+_OWN = [0.0, set()]
+
+
+def own_addresses():
+    """This computer's own LAN addresses, asked again each minute (a page opened by a LAN name comes from one)."""
+    if time.time() - _OWN[0] > 60:
+        try:
+            _OWN[1] = set(subprocess.run(["hostname", "-I"], capture_output=True, text=True, timeout=5).stdout.split())
+        except (OSError, subprocess.SubprocessError):
+            _OWN[1] = set()
+        _OWN[0] = time.time()
+    return _OWN[1]
 BOUNCE = 75          # exit code meaning "my code changed, start me again"
 PULL_EVERY = 300
 STATE = (pathlib.Path(os.environ["LOCALAPPDATA"]) if "LOCALAPPDATA" in os.environ
@@ -3497,7 +3509,7 @@ class Door(BaseHTTPRequestHandler):
 
     def here(self):
         """Whether the asker is this computer."""
-        return self.peer() in LOOPBACK
+        return self.peer() in LOOPBACK or self.peer() in own_addresses()
 
     def address_string(self):
         return self.peer()
@@ -3609,7 +3621,7 @@ class Door(BaseHTTPRequestHandler):
         # The board's switches: asked here, by this computer's own page. A page from elsewhere may not ask.
         mine = here and (self.headers.get("Origin") or "null") in (
             "null", "http://localhost", "http://127.0.0.1", "http://[::1]",
-            "http://localhost:%d" % PORT, "http://127.0.0.1:%d" % PORT)
+            "http://localhost:%d" % PORT, "http://127.0.0.1:%d" % PORT, "http://" + (self.headers.get("Host") or "localhost"))
         if mine and route == "/workshed/do":                 # its servers answer on this computer only
             try:
                 ask = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 1024)))
