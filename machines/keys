@@ -20,6 +20,8 @@ kept apart from operations' (`projects`: public-run projects). Never prints a va
                         print, never showing one: the proof that the keychain survives its box
   keys mint ssh FOR     a new ssh identity for the machine FOR, made on the keychain and lodged there as FOR's
                         secret: only FOR is ever handed its private half; the public half is printed
+  keys signing          this machine's signing key (signing-<job>), from the keychain to ~/.ssh/fcpm-<job>-signing:
+                        apart from its identity; what it commits is signed by it
   keys birth            this machine's own key, made here once: the private half never leaves (on Windows,
                         it is held by the OpenSSH agent and no file keeps it); the public half is shown, as
                         text and as a QR code, and sent through this machine's helm to the keystore's, which
@@ -663,11 +665,35 @@ def proof(path):
     return 1 if bad else 0
 
 
+def signing():
+    jobs = wears()
+    if not jobs:
+        sys.exit("keys: this machine wears no job, so its signing key has no name")
+    job = next((j for j in jobs if j == platform.node().split(".")[0].lower()), jobs[0])
+    key = pathlib.Path.home() / ".ssh" / f"fcpm-{job}-signing"
+    if key.exists():
+        print(f"keys: {short(key)} is here")
+        return 0
+    got = [keychain("get", f"signing-{job}", part) for part in ("ssh", "ssh.pub")]
+    if any(g.returncode or not g.stdout.strip() for g in got):
+        sys.exit(f"keys: the keychain gave no signing-{job} ({(got[0].stderr or got[1].stderr).strip()})")
+    key.parent.mkdir(parents=True, exist_ok=True)
+    pub = key.with_name(key.name + ".pub")
+    pub.write_text(got[1].stdout.strip() + "\n", encoding="utf-8")
+    fd = os.open(key, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
+        f.write(got[0].stdout.strip() + "\n")
+    print(f"keys: {short(key)} from the keychain; its commits sign by it")
+    return 0
+
+
 def main(argv):
     if WINDOWS:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if argv == ["birth"]:
         return birth()
+    if argv == ["signing"]:
+        return signing()
     if argv[:1] == ["backup"] and len(argv) <= 2:
         return backup(argv[1] if len(argv) == 2 else None)
     if argv[:1] == ["proof"] and len(argv) == 2:

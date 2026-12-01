@@ -2,3 +2,4 @@
 dj ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIApgoY4j/3JvAg9hheV+F5VqktO2JlECUdCZDnbyoe20 signing-dj on the keychain
 dj ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEnuJHjgXU2MPTC0OrqQtDO6LWPyA3MqyT66jtAv4/wH its identity, signing proofs until 2026-12-01
 digitization ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIANohnsoFR0jU2d5n6cFcT/elwHXBNerpMvIXZW6MkHc FCPM Board, digitization's ~/.ssh/id_ed25519
+digitization ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF4TjoZqA5fU1h4Den7K3sL279p4yVlpcQRVsW6ArKXJ signing-digitization on the keychain: its crew lines

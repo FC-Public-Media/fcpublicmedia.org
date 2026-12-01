@@ -410,8 +410,10 @@ def commit(root, what="the city's shapes"):
         return
     stat = git("diff", "--cached", "--shortstat").stdout.strip()
     who = "FCPM library on %s" % socket.gethostname().split(".")[0]
+    signing = next(iter(sorted(pathlib.Path.home().glob(".ssh/fcpm-*-signing"))), None)
     git("-c", "user.name=" + who, "-c", "user.email=317985568+fcpm-public@users.noreply.github.com",
-        "-c", "commit.gpgsign=false", "commit", "-q", "-m", "city: what %s say now (%s)" % (what, stat))
+        *(["-c", "gpg.format=ssh", "-c", "user.signingkey=%s" % signing, "-c", "commit.gpgsign=true"] if signing
+          else ["-c", "commit.gpgsign=false"]), "commit", "-q", "-m", "city: what %s say now (%s)" % (what, stat))
     say("commit    %s" % git("log", "-1", "--format=%h %s").stdout.strip())
     r = git("push", "-q", "origin", "HEAD", check=False)
     say("push      %s" % ("on origin" if r.returncode == 0 else "waits: " + (r.stderr.strip().splitlines() or ["?"])[-1]))

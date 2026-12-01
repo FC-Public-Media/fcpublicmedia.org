@@ -145,10 +145,22 @@ def location():
     return Path(os.environ.get("FCPM_LIBRARY") or Path.home() / "code" / "library")
 
 
+def signing_env():
+    """This machine's signing key (~/.ssh/fcpm-<job>-signing, from the keychain), as git config every commit takes."""
+    key = next(iter(sorted(Path.home().glob(".ssh/fcpm-*-signing"))), None)
+    if not key:
+        return None
+    pairs = [("gpg.format", "ssh"), ("user.signingkey", str(key)), ("commit.gpgsign", "true")]
+    env = dict(os.environ, GIT_CONFIG_COUNT=str(len(pairs)))
+    for i, (k, v) in enumerate(pairs):
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = k, v
+    return env
+
+
 def git(*args, cwd=None, input=None, check=True):
     # Bytes both ways: a text pipe on Windows turns LF into CRLF, and mktree takes the CR into a name.
     r = subprocess.run(["git", *args], cwd=cwd, input=input.encode("utf-8") if input is not None else None,
-                       capture_output=True)
+                       capture_output=True, env=signing_env())
     if check and r.returncode:
         sys.exit(f"library: git {' '.join(args[:2])}: {r.stderr.decode('utf-8', 'replace').strip()}")
     return r.stdout.decode("utf-8")
