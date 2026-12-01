@@ -18,6 +18,7 @@ What a holder may ask (`ssh keys@HOST <verb> ...`):
                                   the public half printed (and the private one too, if protected)
     drop GROUP KEY                every version of a key, gone: a keeper's
     init | unlock                 the passphrase on stdin; a keeper's
+    passphrase                    a new passphrase on stdin, while open; the old one is never asked: a keeper's
     lock                          a keeper's
     backup                        the whole keychain as a tar on stdout, all of it ciphertext but the salt: a keeper's
 
@@ -238,6 +239,19 @@ def unlock():
     print("door: open until the box restarts or `lock`")
 
 
+def reseal():
+    if not identity():
+        sys.exit("door: locked; a keeper's `unlock` opens it, then `passphrase` reseals it")
+    phrase = passphrase()
+    temp = STORE / "identity.age.new"
+    if not age_tty(["-p", "-o", str(temp), str(identity())], phrase, 2) or not temp.exists():
+        temp.unlink(missing_ok=True)
+        sys.exit("door: age did not reseal the identity")
+    shutil.copy2(STORE / "identity.age", STORE / f"identity.age.before-{now()}")
+    os.replace(temp, STORE / "identity.age")
+    print("door: resealed under the new passphrase; the old one opens only the copy kept beside it")
+
+
 def lock():
     shutil.rmtree(OPEN, ignore_errors=True)
     print("door: locked")
@@ -409,11 +423,11 @@ def serve(office, holder):
         sys.stdout.flush()
         subprocess.run(["tar", "-C", str(STORE), "-cf", "-", *kept], check=True)
         return None
-    if verb in ("init", "unlock", "lock") and not args:
+    if verb in ("init", "unlock", "lock", "passphrase") and not args:
         if not keeper:
             sys.exit(f"door: {verb} is a keeper's")
         note(office, holder, verb=verb)
-        return {"init": init, "unlock": unlock, "lock": lock}[verb]()
+        return {"init": init, "unlock": unlock, "lock": lock, "passphrase": reseal}[verb]()
     sys.exit(__doc__.split("What a holder may ask")[1].split("`protected`")[0].rstrip())
 
 
