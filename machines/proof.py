@@ -19,7 +19,7 @@ blob, and whether it is main's), where (the prover's system and tools), and each
 time, the sha256 of everything it printed. The last line before the signature is the result. Below it is an
 SSH signature (namespace fcpm-proof) over every byte above it, by the prover's own key.  A `proves` line's third column
 names LAN checks, run after the checks pass as the prover itself: `lan` lines and a `lan-result`, beside the result. A holder may sign
-proofs when machines/<holder>/proves exists; its key is its line in machines/origin/KEYHOLDERS.
+proofs when machines/<holder>/proves exists, by a key its machines/SIGNERS lines name.
 
 Proofs live on the tested repository's retain/proofs branch at <tree>/<when>.proof, with the end of each failed
 step's output beside it. A proof is keyed by tree because a tree is what a deploy builds: the proof made for an
@@ -52,7 +52,9 @@ STEP_LIMIT = 45 * 60
 HOME = pathlib.Path(os.environ.get("FCPM_PROOF_HOME", "/srv/proof"))
 RUNNER = os.environ.get("FCPM_PROOF_USER", "proof")    # the steps run as this user: no sudo, no keys
 ORIGIN = os.environ.get("FCPM_PROOF_ORIGIN", "fcpm-origin")
-KEY = pathlib.Path(os.environ.get("FCPM_PROOF_KEY", pathlib.Path.home() / ".ssh" / "fcpm-dj"))
+KEY = pathlib.Path(os.environ.get("FCPM_PROOF_KEY") or next(
+    (k for k in (pathlib.Path.home() / ".ssh" / n for n in ("fcpm-dj-signing", "fcpm-dj")) if k.exists()),
+    pathlib.Path.home() / ".ssh" / "fcpm-dj"))
 
 
 def git(repo, *args, check=True, input=None, env=None):
@@ -88,12 +90,13 @@ def proves(holder, root=REPO_ROOT, column=1):
 
 
 def allowed_signers(root=REPO_ROOT):
-    """allowed_signers lines for every KEYHOLDERS holder that proves something."""
-    lines = []
-    for line in (root / "machines" / "origin" / "KEYHOLDERS").read_text().splitlines():
-        words = line.split("#")[0].split()
-        if len(words) >= 4 and words[2] != "-" and proves(words[1], root) is not None:
-            lines.append('%s namespaces="%s" %s %s' % (words[1], NAMESPACE, words[2], words[3]))
+    """allowed_signers lines for every SIGNERS key (KEYHOLDERS', where there is no SIGNERS) of a holder that proves."""
+    signers = root / "machines" / "SIGNERS"
+    rows = [w for w in (l.split("#")[0].split() for l in signers.read_text().splitlines()) if len(w) >= 3] \
+        if signers.exists() else \
+        [w[1:4] for w in (l.split("#")[0].split() for l in (root / "machines/origin/KEYHOLDERS").read_text().splitlines())
+         if len(w) >= 4 and w[2] != "-"]
+    lines = ['%s namespaces="%s" %s %s' % (w[0], NAMESPACE, w[1], w[2]) for w in rows if proves(w[0], root) is not None]
     return "\n".join(lines) + "\n"
 
 
@@ -131,7 +134,7 @@ def verify(text, root=REPO_ROOT):
                              capture_output=True, text=True)
         principal = who.stdout.strip().splitlines()[0] if who.returncode == 0 and who.stdout.strip() else None
         if not principal:
-            return False, "signed by no prover in machines/origin/KEYHOLDERS"
+            return False, "signed by no prover in machines/SIGNERS"
         ok = subprocess.run(["ssh-keygen", "-Y", "verify", "-f", str(allowed), "-I", principal, "-n", NAMESPACE,
                              "-s", str(sigfile)], input=statement.encode(), capture_output=True)
         if ok.returncode:
@@ -394,7 +397,9 @@ def commit_files(m, branch, files, msg):
                                       capture_output=True, check=True).stdout.decode().strip()
                 git(m, "update-index", "--add", "--cacheinfo", "100644,%s,%s" % (blob, path), env=ienv)
             newtree = git(m, "write-tree", env=ienv).stdout.strip()
-        commit = git(m, "commit-tree", newtree, *(["-p", parent] if parent else []), "-m", msg, env=env).stdout.strip()
+        sign = ["-c", "gpg.format=ssh", "-c", "user.signingkey=%s" % KEY] if KEY.exists() else []
+        commit = git(m, *sign, "commit-tree", newtree, *(["-S"] if sign else []), *(["-p", parent] if parent else []),
+                     "-m", msg, env=env).stdout.strip()
         push = git(m, "push", "-q", "origin", "%s:refs/heads/%s" % (commit, branch), check=False,
                    env=dict(env, GIT_TERMINAL_PROMPT="0"))
         if push.returncode == 0:

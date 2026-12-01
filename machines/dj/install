@@ -52,6 +52,9 @@ else
   id=$(ssh -o BatchMode=yes "$K" get "identity-$NAME" ssh) || { echo "No identity-$NAME from the keychain (above)."; exit 1; }
   printf '%s\n' "$id" | ssh -o BatchMode=yes "$TARGET" "umask 077; mkdir -p ~/.ssh; cat > ~/.ssh/fcpm-$NAME"; unset id
   ssh -o BatchMode=yes "$K" get "identity-$NAME" ssh.pub | ssh -o BatchMode=yes "$TARGET" "cat > ~/.ssh/fcpm-$NAME.pub"
+  sig=$(ssh -o BatchMode=yes "$K" get "signing-$NAME" ssh) || { echo "No signing-$NAME from the keychain (above)."; exit 1; }
+  printf '%s\n' "$sig" | ssh -o BatchMode=yes "$TARGET" "umask 077; cat > ~/.ssh/fcpm-$NAME-signing"; unset sig
+  ssh -o BatchMode=yes "$K" get "signing-$NAME" ssh.pub | ssh -o BatchMode=yes "$TARGET" "cat > ~/.ssh/fcpm-$NAME-signing.pub"
   ssh-keygen -F origin.local | grep -v '^#' > "$T/fcpm-dj/origin.known" || { echo "origin.local is not in this machine's known_hosts."; exit 1; }
   cp machines/digitization/mdns.allow machines/digitization/gai.conf "$T/fcpm-dj/"
   mok=$(ssh -o BatchMode=yes "$K" get dj-secureboot mok.key 2>/dev/null) && [ -n "$mok" ] && {

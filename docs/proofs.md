@@ -51,8 +51,8 @@ Members' code never gets this lane.
 
 ## Who may sign
 
-A holder whose folder has a `proves` file (`machines/<holder>/proves`, `owner/repo checks-file` a line), by its key
-in [`machines/origin/KEYHOLDERS`](../machines/origin/KEYHOLDERS). A proof verifies only when its signer is such a
+A holder whose folder has a `proves` file (`machines/<holder>/proves`, `owner/repo checks-file` a line), by a key
+its lines in [`machines/SIGNERS`](../machines/SIGNERS) name: a signing key of its own, never its identity. A proof verifies only when its signer is such a
 holder, its `by` names that signer, and its `repo` is one the signer proves. Nothing else is trusted: not the
 file's place, not the branch it sits on.
 
