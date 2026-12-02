@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+
+"""Collate flat JSON submission folders into dated CSV and ZIP artifacts."""
+
+import csv
+import glob
+import json
+import os
+import sys
+import zipfile
+from datetime import date, datetime
+from pathlib import Path
+
+ANSWERS = Path(os.environ.get("ANSWERS"))
+RUN_DATE = date.today().isoformat()
+
+COLUMNS = [
+    "Date Received",
+    "First Name",
+    "Last Name",
+    "Email",
+    "Phone",
+    "Program Title",
+    "Description",
+    "Category",
+    "Schedule",
+    "Copyright Permission",
+    "Website",
+    "Reference Number",
+    "Source File",
+]
+
+def friendly(value):
+    if value is True:
+        return "Yes"
+    if value is False:
+        return "No"
+    if value is None:
+        return ""
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, ensure_ascii=False)
+    return str(value)
+
+def make_row(filename):
+    with filename.open(encoding="utf-8") as f:
+        data = json.load(f)
+
+    if not isinstance(data, dict):
+        raise ValueError("top-level JSON value is not an object")
+
+    answers = data.get("answers") or {}
+    if not isinstance(answers, dict):
+        raise ValueError("'answers' field is not an object")
+
+    received = data.get("received", "")
+    try:
+        received = datetime.fromisoformat(
+            received.replace("Z", "+00:00")
+        ).strftime("%Y-%m-%d %H:%M")
+    except (ValueError, TypeError, AttributeError):
+        pass
+
+    origin = data.get("origin", "")
+    website = origin.replace("https://", "").replace("http://", "")
+    website = website.rstrip("/")
+
+    return {
+        "Date Received": received,
+        "First Name": friendly(answers.get("first_name")),
+        "Last Name": friendly(answers.get("last_name")),
+        "Email": friendly(answers.get("email")),
+        "Phone": friendly(answers.get("phone")),
+        "Program Title": friendly(answers.get("title")),
+        "Description": friendly(answers.get("description")),
+        "Category": friendly(answers.get("category")),
+        "Schedule": friendly(answers.get("schedule")),
+        "Copyright Permission": friendly(answers.get("copyright")),
+        "Website": website,
+        "Reference Number": friendly(data.get("reference")),
+        "Source File": filename.name,
+    }
+
+def main():
+    if len(RUN_DATE) != 10:
+        raise SystemExit(f"RUN_DATE must be YYYY-MM-DD, got {RUN_DATE!r}")
+    try:
+        date.fromisoformat(RUN_DATE)
+    except ValueError:
+        raise SystemExit(f"Invalid RUN_DATE: {RUN_DATE!r}")
+
+    if not ANSWERS.is_dir():
+        raise SystemExit(f"Answers directory does not exist: {ANSWERS}")
+
+    made = []
+    errors = []
+    folders = sorted(p for p in ANSWERS.iterdir()
+                     if p.is_dir() and not p.name.startswith("."))
+
+    for folder in folders:
+        json_files = sorted(folder.glob("*.json"))
+        if not json_files:
+            print(f"SKIP empty/no-JSON folder: {folder.name}")
+            continue
+
+        rows = []
+        folder_errors = []
+        for source in json_files:
+            try:
+                rows.append(make_row(source))
+            except Exception as exc:
+                folder_errors.append(f"{source.name}: {exc}")
+
+        if folder_errors:
+            errors.extend(f"{folder.name}/{e}" for e in folder_errors)
+            print(f"ERROR {folder.name}: not packaging this folder")
+            continue
+
+        rows.sort(key=lambda r: r["Date Received"], reverse=True)
+        csv_path = ANSWERS / f"{RUN_DATE}-{folder.name}.csv"
+        zip_path = ANSWERS / f"{RUN_DATE}-{folder.name}.zip"
+
+        # Write to temporary files first, then atomically replace stable names.
+        csv_tmp = csv_path.with_suffix(csv_path.suffix + ".tmp")
+        zip_tmp = zip_path.with_suffix(zip_path.suffix + ".tmp")
+        try:
+            with csv_tmp.open("w", newline="", encoding="utf-8-sig") as f:
+                writer = csv.DictWriter(f, fieldnames=COLUMNS)
+                writer.writeheader()
+                writer.writerows(rows)
+
+            with zipfile.ZipFile(zip_tmp, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+                for path in sorted(folder.rglob("*")):
+                    if path.is_file():
+                        zf.write(path, arcname=str(Path(folder.name) / path.relative_to(folder)))
+
+            os.replace(csv_tmp, csv_path)
+            os.replace(zip_tmp, zip_path)
+        finally:
+            csv_tmp.unlink(missing_ok=True)
+            zip_tmp.unlink(missing_ok=True)
+
+        made.extend([csv_path, zip_path])
+        print(f"OK {folder.name}: {len(rows)} JSON records -> {csv_path.name}, {zip_path.name}")
+
+    if errors:
+        print("\nJSON errors (those folders were not packaged):")
+        for error in errors:
+            print(f" - {error}")
+        raise SystemExit(2)
+
+    print(f"\nArtifacts generated: {len(made)}")
+    for path in made:
+        print(path.name)
+
+if __name__ == "__main__":
+    main()
