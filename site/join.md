@@ -7,8 +7,7 @@ offline: true
 
 ## Don't Just View It. Do It.
 
-All plans are for one year of membership.
-If you need a la carte reservations on the venue itself, please reach out to 
+Members who renew before the end of 2026 can not only lock in the old rate and have a valid membership through December 31, 2027! Renew your membership before rates go up in 2027!
 [{{ site.fcpm.email.info }}](mailto:{{ site.fcpm.email.info }}).
 
 <fieldset class="tiers">
