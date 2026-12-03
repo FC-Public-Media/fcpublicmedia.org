@@ -18,10 +18,15 @@ if lsblk -rno MOUNTPOINTS "$DISK" | grep -qE '^(/|/run/live.*|/home.*|/srv/.*|/m
 fi
 if lsblk -rno TYPE "$DISK" | grep -qx crypt; then echo "$DISK has an encrypted partition open. Close it first."; exit 1; fi
 
-mib() { case "$1" in *G) echo $(( ${1%G} * 1024 ));; *M) echo "${1%M}";; esac; }
+. "$HERE/sizes"
 DISK_MB=$(( $(lsblk -bdno SIZE "$DISK") / 1048576 ))
-NEED=$(( $(mib "$ventoy") + 64 ))
-for p in $parts; do s="${p##*:}"; NEED=$(( NEED + $( [ "$s" = rest ] && echo 1024 || mib "$s" ) )); done
+isos_from
+WORK="$(mktemp -d)"
+trap 'sync; sudo umount "$WORK/m" 2>/dev/null || true; rm -rf "$WORK"' EXIT
+case " $parts " in *" origin:"*) origin_from ;; esac
+VENTOY_MB=$(ventoy_mib)
+NEED=$(( VENTOY_MB + 64 )); SIZES=""
+for p in $parts; do IFS=: read -r name fs size <<<"$p"; s=$(size_of "$name" "$size"); SIZES="$SIZES $name:$s"; NEED=$(( NEED + s )); done
 [ "$DISK_MB" -ge "$NEED" ] || { echo "$DISK is $DISK_MB MiB; a $TYPE card needs $NEED."; exit 1; }
 
 # ---------------------------------------------------------------- the OK, on this screen
@@ -39,8 +44,6 @@ elif [ -n "$LOCKED" ]; then
   echo "It holds an encrypted home; erasing that needs the window, on a screen."; exit 1
 fi
 
-WORK="$(mktemp -d)"
-trap 'sync; sudo umount "$WORK/m" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 mkdir "$WORK/m"
 release() { if findmnt -rno TARGET -S "$1" >/dev/null; then udisksctl unmount -b "$1" >/dev/null; fi; }
 
@@ -51,13 +54,13 @@ tar -xzf "$TOOLBOX/ventoy/$VT" -C "$WORK"; VD="$(ls -d "$WORK"/ventoy-*/)"
 
 for part in $(lsblk -rno PATH "$DISK" | tail -n +2); do release "$part"; sudo wipefs -aq "$part"; done
 sudo wipefs -aq "$DISK"
-(cd "$VD" && printf 'y\ny\n' | sudo ./Ventoy2Disk.sh -I -g -s -r $(( DISK_MB - $(mib "$ventoy") - 64 )) "$DISK")
+(cd "$VD" && printf 'y\ny\n' | sudo ./Ventoy2Disk.sh -I -g -s -r $(( DISK_MB - VENTOY_MB - 64 )) "$DISK")
 sudo partprobe "$DISK"; sudo udevadm settle
 
 A=$(sudo parted -ms "$DISK" unit MiB print | awk -F: '$1==2{sub("MiB","",$3); print int($3)+1}')
 for p in $parts; do
   IFS=: read -r name fs size <<<"$p"
-  if [ "$size" = rest ]; then B=100%; else B=$(( A + $(mib "$size") )); fi
+  if [ "$size" = rest ]; then B=100%; else B=$(( A + $(printf '%s\n' $SIZES | awk -F: -v n="$name" '$1==n{print $2}') )); fi
   sudo parted -s "$DISK" unit MiB mkpart "$label-$name" "$A" "$B"
   A=$B
 done
@@ -75,12 +78,12 @@ each mkfs_part
 # ---------------------------------------------------------------- Ventoy's partition: ISOs, persistence
 release "$P1"; sudo mount -t exfat -o uid="$(id -u)",gid="$(id -g)" "$P1" "$WORK/m"
 for pat in $isos; do
-  for f in "$TOOLBOX"/isos/$pat; do
+  for f in "$ISOS"/$pat; do
     n="$(basename "$f")"
     if [ -f "$f.sha256" ]; then h="$(awk '{print $1; exit}' "$f.sha256")"
-    else h="$(awk -v n="$n" '$2==n || $2=="*"n {print $1}' "$TOOLBOX/isos/SHA256SUMS")"; fi
+    else h="$(awk -v n="$n" '$2==n || $2=="*"n {print $1}' "$SUMS")"; fi
     [ -n "$h" ] || { echo "No published checksum for $n."; exit 1; }
-    for g in $grub2; do case "$n" in $g) n="${n%.iso}_VTGRUB2.iso" ;; esac; done   # Ventoy's grub2 mode, by name
+    case "$n" in *_VTGRUB2.iso) ;; *) for g in $grub2; do case "$n" in $g) n="${n%.iso}_VTGRUB2.iso" ;; esac; done ;; esac   # Ventoy's grub2 mode, by name
     echo "$h  $n" >> "$WORK/m/SHA256SUMS"
     cp "$f" "$WORK/m/$n"
   done
@@ -106,7 +109,7 @@ sudo umount "$WORK/m"
 fill_part() {
   [ "$fs" != luks ] && [ -x "$HERE/$TYPE/fill" ] || return 0
   release "$dev"; sudo mount "$dev" "$WORK/m"
-  sudo TOOLBOX="$TOOLBOX" "$HERE/$TYPE/fill" "$name" "$WORK/m"
+  sudo TOOLBOX="$TOOLBOX" ORIGIN="${ORIGIN:-}" "$HERE/$TYPE/fill" "$name" "$WORK/m"
   sync; sudo umount "$WORK/m"
 }
 each fill_part

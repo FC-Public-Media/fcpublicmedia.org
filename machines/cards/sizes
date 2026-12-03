@@ -1,0 +1,39 @@
+# sizes: sourced by ./build and ./extend. A size is 512M, 4G, `rest`, or `fit`: what the type puts there, plus room.
+mib() { case "$1" in *G) echo $(( ${1%G} * 1024 ));; *M) echo "${1%M}";; esac; }
+room() { echo $(( ( ($1 * 5 / 4 + 256) + 255 ) / 256 * 256 )); }          # a quarter more and 256M, in 256M steps
+
+# The images: the toolbox's isos/, else another card's Ventoy partition. Sets ISOS and SUMS.
+isos_from() {
+  if ls "$TOOLBOX"/isos/*.iso >/dev/null 2>&1; then ISOS="$TOOLBOX/isos"; SUMS="$TOOLBOX/isos/SHA256SUMS"; return; fi
+  local v; v="$(lsblk -rno PATH,LABEL | awk -v d="${DISK:-}" '$2=="Ventoy" && index($1, d)!=1 {print $1; exit}')"
+  [ -n "$v" ] || { echo "No images: $TOOLBOX/isos is empty and no other card's Ventoy partition is here."; exit 1; }
+  ISOS="$(findmnt -rno TARGET -S "$v" || true)"
+  [ -n "$ISOS" ] || { udisksctl mount -b "$v" -o ro >/dev/null; ISOS="$(findmnt -rno TARGET -S "$v")"; }
+  SUMS="$ISOS/SHA256SUMS"
+}
+
+size_of() {
+  case "$2" in
+    rest) echo 1024 ;;
+    fit) room "$(TOOLBOX="$TOOLBOX" ORIGIN="${ORIGIN:-}" "$HERE/$TYPE/fill" size "$1")" ;;
+    *) mib "$2" ;;
+  esac
+}
+
+ventoy_mib() {
+  [ "$ventoy" = fit ] || { mib "$ventoy"; return; }
+  local total=0 pat f
+  for pat in $isos; do for f in "$ISOS"/$pat; do [ -f "$f" ] && total=$(( total + $(stat -c %s "$f") / 1048576 + 1 )); done; done
+  [ -z "$persistence" ] || total=$(( total + $(mib "${persistence%% *}") ))
+  echo $(( total + 512 ))
+}
+
+# The origin a card carries: origin.local's repositories, else this machine's /srv/origin. Sets ORIGIN.
+origin_from() {
+  ORIGIN=/srv/origin
+  mkdir -p "$WORK/origin"
+  if ssh -o BatchMode=yes -o ConnectTimeout=5 "fcpm@${ORIGIN_HOST:-origin.local}" \
+       'tar -C /srv/origin -cf - --exclude=.door --exclude=.intake .' 2>/dev/null | tar -xf - -C "$WORK/origin" 2>/dev/null &&
+     [ -d "$WORK/origin/FC-Public-Media" ]; then ORIGIN="$WORK/origin"; fi
+  echo "origin from $([ "$ORIGIN" = /srv/origin ] && echo "this machine's /srv/origin" || echo "${ORIGIN_HOST:-origin.local}")"
+}

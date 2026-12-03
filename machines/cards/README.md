@@ -11,11 +11,12 @@ enrolled where Secure Boot is on.
 
 | type | boots | carries | |
 |---|---|---|---|
-| [`steward`](steward/card) | Debian XFCE live, 16G persistence; SystemRescue; Alpine, reachable as `steward.local` | home, origin, toolbox, kit, code | brings FCPM back with nothing else around; the card that provisions |
+| [`steward`](steward/card) | Debian XFCE live, 4G persistence; SystemRescue; Alpine, reachable as `steward.local` | origin (origin.local's), toolbox, kit, code, home | brings FCPM back with nothing else around; the card that provisions. Fits any card or drive of 24 GB or more |
 | [`lan`](lan/card) | Alpine, diskless | kit, code, home | leans on the LAN: code from digitization, packages from the internet |
 
 A type is a folder: `card` (its partitions, `name:fs:size`), and `fill`, which `build` runs on each
-one. The home is encrypted under its holder's passphrase, asked in a window, and belongs to account
+one. A size is fixed (`2G`), `fit` (what goes there, and room), or `rest`. Building a card erases it: Ventoy's boot partitions
+have to come first on the disk. The home is encrypted under its holder's passphrase, asked in a window, and belongs to account
 `user` on every type, so a home moves between cards unchanged.
 
 ## lan

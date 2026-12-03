@@ -1,9 +1,14 @@
 #!/bin/sh
-# fill PART DIR, from ../build or ../extend: this machine's origin and toolbox as they are, Alpine's kit, the checkout.
+# fill PART DIR, from ../build or ../extend: the origin (ORIGIN), the toolbox, Alpine's kit, the checkout.
 set -eu
 case "$1" in
-  origin) if [ -d /srv/origin/FC-Public-Media ]; then rsync -aH --exclude=lost+found /srv/origin/ "$2"/; fi ;;
-  toolbox) rsync -aH --exclude=lost+found "${TOOLBOX:-/srv/toolbox}"/ "$2"/ ;;
+  size) case "$2" in                             # MiB the part would hold
+          origin) du -sm "${ORIGIN:-/srv/origin}" 2>/dev/null | cut -f1 || echo 0 ;;
+          toolbox) du -sm --exclude=isos "${TOOLBOX:-/srv/toolbox}" | cut -f1 ;;
+          *) echo 0 ;;
+        esac; exit ;;
+  origin) if [ -d "${ORIGIN:-/srv/origin}/FC-Public-Media" ]; then rsync -aH --exclude=lost+found "${ORIGIN:-/srv/origin}"/ "$2"/; fi ;;
+  toolbox) rsync -aH --exclude=lost+found --exclude=/isos "${TOOLBOX:-/srv/toolbox}"/ "$2"/ ;;   # the images are on Ventoy's partition
   kit|code) CARD="$(cd "$(dirname "$0")" && pwd)/card" "$(dirname "$0")/../lan/fill" "$1" "$2"; exit ;;
 esac
 chown "${SUDO_UID:-1000}:${SUDO_GID:-1000}" "$2"

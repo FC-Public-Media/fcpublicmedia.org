@@ -2,8 +2,8 @@
 # reachable by key (kit, code: ../lan/kit). Read by ../build and ../extend.
 label=card
 hostname=steward
-ventoy=48G
+ventoy=fit
 isos="debian-live-*-xfce.iso debian-live-*-standard.iso systemrescue-*.iso alpine-standard-*.iso"
 grub2="alpine-standard-*.iso"   # Ventoy boots these with its own grub: Alpine has no shim for Secure Boot
-persistence="16G debian-live-*-xfce.iso"
-parts="home:luks:32G origin:ext4:16G toolbox:ext4:16G kit:vfat:2G code:ext4:2G"
+persistence="4G debian-live-*-xfce.iso"
+parts="origin:ext4:fit toolbox:ext4:fit kit:vfat:2G code:ext4:2G home:luks:rest"
