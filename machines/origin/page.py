@@ -69,7 +69,13 @@ GAUGE_L, GAUGE_R, GAUGE_USED, GAUGE_FREE = "", "", "", ""
 GAUGE_PART = [chr(0xE024 + k) for k in range(7)]
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "/srv/origin"
 # Where the job that feeds this origin logs, and its name: on the box itself, intake by cron (run-intake).
-STATE = os.environ.get("FCPM_LOGS") or os.path.expanduser("~/.local/state/fcpm/crew")
+def crew_logs():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    from residency import place
+    return str(place("crew"))
+
+
+STATE = os.environ.get("FCPM_LOGS") or crew_logs()
 JOB = os.environ.get("FCPM_ORIGIN_JOB") or "standby"
 INTAKE = os.path.join(ROOT, ".intake", "state.json")
 QUIET = 90          # seconds without facts before the box counts as not heard from

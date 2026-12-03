@@ -8,7 +8,7 @@
 Ears: UDP 9797 from anyone on the LAN or this box (one line per datagram line; `WHO<tab>WHAT` names
 the speaker), and the job's taps (<job>/loudspeaker.yml): files it follows and commands it runs.
 Mouth: TCP 9798 streams every line to whoever connects (nc, curl, a browser), and every line is
-appended to ~/.local/state/fcpm/loudspeaker.log for cat and grep. A line: `<UTC time>\t<who>\t<what>`.
+appended to loudspeaker.log in the `logs` place (residency.yml) for cat and grep. A line: `<UTC time>\t<who>\t<what>`.
 Doc: machines/README.md, "The loudspeaker".
 """
 import collections
@@ -26,7 +26,10 @@ from pathlib import Path
 
 EAR, MOUTH = 9797, 9798
 HERE = Path(__file__).resolve().parent
-STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "fcpm"
+sys.path.insert(0, str(HERE))
+from residency import place  # noqa: E402
+
+STATE = place("logs")
 LOG = STATE / "loudspeaker.log"
 
 lock = threading.Lock()
@@ -79,13 +82,10 @@ def ear():
             speak(who or "here", what)
 
 
-def expand(p):
-    return os.path.expanduser(os.path.expandvars(p))
-
-
 def follow(tap):
     """Every new whole line of the tap's files; a glob names each file's speaker `<who>/<stem>`."""
-    pattern, who = expand(tap["file"]), tap.get("who") or "file"
+    pattern = str(place(tap["in"]) / tap["file"]) if tap.get("in") else tap["file"]
+    who = tap.get("who") or "file"
     quiet = re.compile(tap["quiet"]) if tap.get("quiet") else None
     many = glob.has_magic(pattern)
     seen = {}                          # path -> [inode, offset, partial]
@@ -125,7 +125,7 @@ def run(tap):
     quiet = re.compile(tap["quiet"]) if tap.get("quiet") else None
     while True:
         try:
-            p = subprocess.Popen([expand(a) for a in shlex.split(tap["run"])], stdout=subprocess.PIPE,
+            p = subprocess.Popen(shlex.split(tap["run"]), stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, errors="replace")
             for l in p.stdout:
                 if l.strip() and not (quiet and quiet.search(l)):

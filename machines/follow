@@ -13,7 +13,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/.." && pwd)
-STATE="${LOCALAPPDATA:-$HOME/.local/state}/fcpm"
+if [ -n "${LOCALAPPDATA:-}" ]; then STATE="$LOCALAPPDATA/fcpm"; else STATE=$(python3 -I "$HERE/residency.py" place placed); fi
 HOLD=15
 mkdir -p "$STATE"
 
@@ -21,7 +21,7 @@ sh "$HERE/pull"
 
 # Place: when the checkout moved, and every $HOLD minutes however it stands.
 head=$(git -C "$REPO" rev-parse HEAD) || exit 1
-placed="$STATE/follow.placed"   # what it last put on; sync keeps its own records in placed/
+placed="$STATE/follow.placed"   # what it last put on; sync keeps its own records beside it
 was=$(cat "$placed" 2>/dev/null)
 [ "$head" = "$was" ] && [ -n "$(find "$placed" -mmin -$HOLD 2>/dev/null)" ] && exit 0
 # Prove what this commit gives the crew to run, read verbs only, before its grants are compiled (runnables).

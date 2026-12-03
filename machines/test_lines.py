@@ -34,7 +34,7 @@ class Lines(unittest.TestCase):
 
     def lines(self, who, *args, door=None, extra=None):
         home = self.tmp / who
-        env = dict(os.environ, FCPM_LINES_ME=who, FCPM_LINES_KEY=str(home / "key"), FCPM_LINES_HOME=str(home / "lines"),
+        env = dict(os.environ, FCPM_LINES_ME=who, FCPM_LINES_KEY=str(home / "key"), HOME=str(home),
                    FCPM_ORIGIN_URL=str(self.tmp / "origin"), FCPM_DOOR_HOLDER=door or who,
                    FCPM_PILE_ENGINE=str(ROOT / ".pile-engine"), FCPM_LINES_SERVE=str(home / "served"))
         env.update(extra or {})
@@ -66,7 +66,7 @@ class Lines(unittest.TestCase):
         served = subprocess.run(["git", "-C", str(self.tmp / "production/served"), "for-each-ref", "--format=%(objectname)"],
                                 capture_output=True, text=True).stdout.split()
         self.assertTrue(served, "a pass serves the copy, and only into its own folder")
-        got = list((self.tmp / "production/lines/workshed/digitization").iterdir())
+        got = list((self.tmp / "production/code/residency/lines/workshed/digitization").iterdir())
         self.assertEqual([p.read_text() for p in got], ["your identity"])
 
         unheard = self.lines("production", "tell", "digitization", "keychain", self.note("d", "got it"))
@@ -108,7 +108,7 @@ class Lines(unittest.TestCase):
         read = self.lines("production", "read", "digitization")
         self.assertEqual(read.returncode, 0, read.stderr)
         self.assertIn("the pin waits for the origin", read.stdout)
-        got = [p.read_text() for p in (self.tmp / "production/lines/workshed/digitization").iterdir()]
+        got = [p.read_text() for p in (self.tmp / "production/code/residency/lines/workshed/digitization").iterdir()]
         self.assertEqual(got, ["your identity"])
 
     def test_a_forged_pile_is_refused_wherever_it_came_from(self):

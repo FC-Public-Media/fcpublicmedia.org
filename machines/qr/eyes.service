@@ -1,6 +1,6 @@
 # The scanner's eyes on tty1, and its page beside them on this box: joined, not leashed (PROFILE.md).
 # ./install writes @REPO@ (this checkout). The eyes keep their config and font in ~/qr; the page its log
-# in ~/.local/state/fcpm/scanner, where this box's door reads it for /qr/.
+# in the `scanner` label (../residency.yml), where this box's door reads it for /qr/.
 [Unit]
 Description=scanner eyes on tty1, with the qr page on this box
 After=network-online.target systemd-user-sessions.service getty@tty1.service

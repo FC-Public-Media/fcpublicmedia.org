@@ -55,8 +55,9 @@ import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 CODE = pathlib.Path(os.environ.get("FCPM_CODE") or pathlib.Path.home() / "code")
-STATE = (pathlib.Path(os.environ["LOCALAPPDATA"]) / "editing-bay-1" / "workshed" if "LOCALAPPDATA" in os.environ
-         else pathlib.Path.home() / ".local" / "state" / "fcpm" / "workshed")
+sys.path.insert(0, str(HERE))
+from residency import place  # noqa: E402
+STATE = pathlib.Path(os.environ["LOCALAPPDATA"]) / "editing-bay-1" / "workshed" if os.name == "nt" else place("workshed")
 LOG = STATE / "workshed.log"
 PORTS = STATE / "ports.json"
 FIRST_PORT, LAST_PORT = 4100, 4199

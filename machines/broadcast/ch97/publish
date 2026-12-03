@@ -5,12 +5,12 @@
 # line runs it every few minutes; unchanged files are left alone. The bulletin board's slides go too,
 # with slides.json (their order and seconds, from board.yml), for the standby page (page/standby/).
 #
-#   FCPM_BROADCAST   a checkout of FC-Public-Media/broadcast   (default ~/.local/share/fcpm/broadcast, as `../lay` keeps it)
+#   the `broadcast-repo` place   a checkout of FC-Public-Media/broadcast, as `../lay` keeps it
 #   FCPM_CH97        where nginx reads from                     (default /var/lib/fcpm/ch97)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 into=${FCPM_CH97:-/var/lib/fcpm/ch97}
-src=${FCPM_BROADCAST:-$HOME/.local/share/fcpm/broadcast}
+src=$(python3 -I "$here/../../residency.py" place broadcast-repo)
 mkdir -p "$into/schedule"
 rsync -a --delete "$here/page/" "$into/page/"
 

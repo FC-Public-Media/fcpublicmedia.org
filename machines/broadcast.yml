@@ -4,6 +4,7 @@ serves:
   - service: ingest
     for: "where the Live 350 sends channel 97: an RTMP door on :1935 (nginx's RTMP module, its own instance), publish from the 350 only, read from this box only; see broadcast/PROFILE.md, To YouTube"
     start: "/usr/bin/python3 -I machines/broadcast/ingest"
+    writes: [broadcast]
     alive: {port: 1935}
   - service: fetch
     for: "channel 97 from the Cablecast box's LAN stream into the ingest, copied, half a minute behind live; see broadcast/PROFILE.md, To YouTube"
@@ -13,20 +14,24 @@ serves:
   - service: youtube
     for: "channel 97 to YouTube's primary ingest: the ingest's stream copied by RTMPS with our key, once it is seen arriving; see broadcast/PROFILE.md, To YouTube"
     start: "/usr/bin/python3 -I machines/broadcast/relay"
+    writes: [broadcast]
     alive: {process: 'machines/broadcast/relay(\s|$)'}
     needs: [ingest]
   - service: relay-door
     for: "the relay's word for any screen, and its switches (off, on, again) for a helm on another machine (helms.yml): Helm's YouTube card, where the relay runs elsewhere; see broadcast/PROFILE.md, To YouTube"
     start: "/usr/bin/python3 -I machines/broadcast/relay-door"
+    writes: [broadcast]
     alive: {port: 8483}
 
   - service: backup
     for: "the floor: our own steady picture (the brand's slate and the room's clock) on the LAN and on YouTube's backup ingest, stepping off YouTube while a machine on top has the air; see broadcast/PROFILE.md, To YouTube"
     start: "/usr/bin/python3 -I machines/broadcast/standby"
+    writes: [broadcast]
     alive: {process: 'machines/broadcast/standby(\s|$)'}
   - service: jukebox
     for: "a folder of music FCPM owns (/srv/landing/jukebox), played by name and round again into standby's bus, so the backup stream isn't silent; see broadcast/PROFILE.md, To YouTube"
     start: "/usr/bin/python3 -I machines/broadcast/jukebox"
+    writes: [broadcast]
     alive: {process: 'machines/broadcast/jukebox(\s|$)'}
   - service: ch97
     for: "ch97.fcpublicmedia.local: the page and the days laid in the broadcast repository, published where nginx serves them; see broadcast/PROFILE.md, ch97"
@@ -34,3 +39,4 @@ serves:
   - service: lay
     for: "each night, the channel's days Cablecast has and the broadcast repository doesn't yet, laid down there, committed and pushed to our origin; see broadcast/PROFILE.md, ch97"
     start: "sh machines/broadcast/lay"
+    writes: [broadcast-repo, cablecast]

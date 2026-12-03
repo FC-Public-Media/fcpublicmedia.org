@@ -115,7 +115,7 @@ is an equal path to a person. Staff verify the EIN and issue a Stripe promotion 
 ## Requests
 
 Join (a paid checkout), a room request (`/reserve/`), a class signup (`/learn/`) and a check-in each
-land in the site-worker's tanks, which digitization drains every hour into `~/fcpm/answers/<tank>/`; that
+land in the site-worker's tanks, which digitization drains every hour into `<tank>/` in the `answers` label; that
 archive is the list, and the log (one row each, a list on the Operations SharePoint site) is fed from it,
 not built yet. The site-worker sends nothing to Microsoft 365. Each form is written in its page, field names being the site-worker's tank keys (its `src/tanks.js`), and
 `site/assets/js/answers.js` posts it to `/answers` and shows the reference. With `site_worker.yml` `url` empty,

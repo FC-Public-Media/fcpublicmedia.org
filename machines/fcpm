@@ -85,7 +85,7 @@ case "$cmd" in
     exit $rc ;;
   dev)
     # The LAN's switch is the origin's (../origin/dev); the flag here paces this machine's crew's follow line.
-    f="${LOCALAPPDATA:-$HOME/.local/state}/fcpm/dev"
+    if [ -n "${LOCALAPPDATA:-}" ]; then f="$LOCALAPPDATA/fcpm/dev"; else f="$(python3 -I "$HERE/residency.py" place switches)/dev"; fi
     o=${FCPM_ORIGIN_SSH:-fcpm-origin}
     case "${1:-status}" in
       on|off)

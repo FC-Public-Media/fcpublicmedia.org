@@ -16,7 +16,7 @@ which it is to take over from station-node. Not worn yet. Machines: [docs/statio
 | `rest` | the screen never blanks or powers down (X and XFCE's power manager both told). Ten minutes without input, `../../brand/idle` comes up full screen, the mark and the clock, read from the checkout; the first touch takes it away. Started by `at-login` beside the door |
 | static sites | the public site and the Wix copy are the [`static`](../static/CREW.md) job's, which this machine also wears; nginx serves their names (`www.`, `wix.`) itself and hands every other name, the bare one included, to the door |
 | `lan.yml`, `mdns.allow` | the names this machine answers to under `fcpublicmedia.local`, held up by the crew's `names keep` line (`../lan.py publish`). See Names |
-| the podcast studio's door | an iPad Air 2 in a landscape holder at the hallway door shows `http://digitization.local/room/podcast/` (Safari: Add to Home Screen, then Guided Access; the page never dims). Staff check in from their own phone on Helm at `http://digitization.local/host/?room=podcast` (`wizard:kiosk+host`); the replies land under `~/.local/state/media-node/replies` and `../kiosk/replies.py status` reads them. [`docs/kiosk.md`](../../docs/kiosk.md), Rooms and Replies |
+| the podcast studio's door | an iPad Air 2 in a landscape holder at the hallway door shows `http://digitization.local/room/podcast/` (Safari: Add to Home Screen, then Guided Access; the page never dims). Staff check in from their own phone on Helm at `http://digitization.local/host/?room=podcast` (`wizard:kiosk+host`); the replies land under `replies/` in the `door` label and `../kiosk/replies.py status` reads them. [`docs/kiosk.md`](../../docs/kiosk.md), Rooms and Replies |
 | `check.sh` | each gear present (dpkg), the crew's supervisor up, origin.local answering as this checkout's origin, the clock synced and on Fort Collins time, SSH keys only, the door behind nginx, every LAN name held and served, deep `.local` names resolving here, and every key in `keys.yml` held: `ok` or `WANTED` with the fix. `fcpm check` |
 | `keys.yml` | the keychain: every secret FCPM's deploys and jobs use, by group, and where each lives (`fcpm keys`, [`../keys`](../keys)). See Keys |
 | `gai.conf` | `/etc/gai.conf`: IPv4 first when a name has both addresses. See IPv6 |
@@ -53,7 +53,7 @@ Bay 1's model (`machines/production/model.yml`) admits only the switched network
 the building reaches it through this machine: `model-relay` (crew line, `keep`) listens on this machine's tailnet
 address, port 9931, and nowhere else. Every connection is asked of Tailscale (`tailscale whois`); a device tagged
 `tag:operator` is joined to `10.209.1.20:9931`, any other is refused. Both are logged in
-`~/.local/state/fcpm/model-relay.log`. The tailnet's own policy may be wider; this is where the scope is kept.
+`model-relay.log` in the `logs` label. The tailnet's own policy may be wider; this is where the scope is kept.
 The tailnet has no MagicDNS, so a client is set to this machine's tailnet address (`tailscale ip -4`;
 100.115.246.115 today): `http://100.115.246.115:9931/v1`, model `qwen3.5-4b`, no key. When bay 1's model is
 off, a passed connection finds nothing to join and closes, which is the model being off, not the relay failing.
@@ -153,7 +153,7 @@ sends its reply to the site-worker, which keeps it in a tank in Cloudflare KV an
 `drain` line brings them here every hour: [`drain`](../drain) runs the site-worker's own
 `bin/drain.mjs`, from the checkout beside this one (`~/code/work/site-worker`, kept on the origin's main by
 `follow`), with the keychain's `cloudflare` group. Each reply becomes one file,
-`~/fcpm/answers/<tank>/<received>--<reference>.json`, written, read back and compared before its key in KV
+`<tank>/<received>--<reference>.json` in the `answers` label, written, read back and compared before its key in KV
 is deleted, so a reply is always in one place or both, never neither. A failure leaves it in KV for the
 next pass. KV keeps a reply until something deletes it (the worker sets no expiry), so an hour costs
 nothing in safety, and a pass that finds nothing is one list operation: 24 a day.
@@ -167,7 +167,7 @@ same archive, `origin: "camera"`.
 
 [`answers`](answers) reads it: `answers` (readable), `answers --csv > replies.csv` (a spreadsheet),
 `answers --tank program`. No key, nothing changed. The drain's own log, one line an hour, is
-`~/.local/state/fcpm/crew/drain.log`.
+`drain.log` in the `crew` label.
 
 One machine drains at a time, since the tanks empty into whichever asks first: two drains would make two
 half lists. Bay 1 can hold the line instead (`../production/services`, commented there), with its own key;

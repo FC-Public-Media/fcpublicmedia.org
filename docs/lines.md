@@ -80,10 +80,10 @@ Tests: `machines/test_lines.py`:
 ## On a machine
 
     fcpm lines                          every line: told and read, waiting, what it hears
-    fcpm lines reader                   once: my reader key (kept in ~/.local/state/fcpm/lines) and signer, published
+    fcpm lines reader                   once: my reader key (kept in the `lines` label) and signer, published
     fcpm lines hear WRITER CHANNEL...   what I hear on WRITER's pile to me
     fcpm lines tell READER CHANNEL FILE...
-    fcpm lines read WRITER              checked here, then into the workshed (~/.local/state/fcpm/lines/workshed), never a tracked tree
+    fcpm lines read WRITER              checked here, then into the workshed (workshed/ in the `lines` label), never a tracked tree
     fcpm lines serve                    my copy, as files: lines.<host>.fcpublicmedia.local (lan.yml `lines: true`; the crew's `lines` line)
 
 A first tell bears the pile and is refused, because the reader hears nothing yet. Once the reader says

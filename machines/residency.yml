@@ -1,0 +1,113 @@
+# What an FCPM machine writes outside its repositories, as labels (RESIDENCY.md in .library-engine:
+# terms, not locations). The machine binds each label to ~/code/residency/<label> (./residency.py), and a
+# crew line names the labels it writes (`writes:`). `was`: where a label lived before it was declared; the
+# first ask moves it in and links the old path to it. `disposition: private` is made 700. docs/residency.md.
+
+version: 1
+
+wants:
+  - label: answers
+    holds: "the site's form replies, one file each: drained from the site-worker's tanks (drain), set down at a helm (kiosk/replies.py); m365-rclone's dated collations beside them"
+    lifecycle: durable
+    disposition: private
+    was: [~/fcpm/answers]
+  - label: seats
+    holds: "the advocate seats' own clone of this checkout, their branches kept in it, never pushed (digitization/seats.yml)"
+    lifecycle: durable
+    disposition: private
+    was: [~/fcpm/seats]
+  - label: city
+    holds: "the city's open-data catalog, when city-catalog.py is run by hand without --out"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/fcpm/city]
+  - label: spread
+    holds: "bay 1's side-by-side model rounds (digitization/spread), one folder per round"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/fcpm/spread]
+  - label: crew
+    holds: "each crew's supervisor: its beat, its restart asks, and a log per line (crew.py)"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/crew]
+  - label: door
+    holds: "the kiosk door's state: its log, the replies set down at it (replies/), and what it keeps between runs (kiosk/door.py)"
+    lifecycle: durable
+    disposition: private
+    was: [~/.local/state/media-node]
+  - label: switches
+    holds: "this machine's switches, a file each: dev (`fcpm dev on`), read by follow and the door"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/dev]
+  - label: placed
+    holds: "what sync last placed at home, and the commit follow last placed"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/placed, ~/.local/state/fcpm/follow.placed]
+  - label: keychain
+    holds: "the keychain's backups (keys backup): one tar of ciphertext each"
+    lifecycle: durable
+    disposition: private
+    was: [~/.local/state/fcpm/keychain]
+  - label: lines
+    holds: "this machine's lines: its reader and signer keys, and the copy it serves (machines/lines)"
+    lifecycle: durable
+    disposition: private
+    was: [~/.local/state/fcpm/lines]
+  - label: scanner
+    holds: "the QR scanner's events, written by the eyes' page and read by the door for /qr/"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/scanner]
+  - label: broadcast
+    holds: "the broadcast crew's state: standby's slate and claims, the relay's last word, the jukebox's now playing, ingest's folder"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/broadcast]
+  - label: broadcast-repo
+    holds: "a checkout of FC-Public-Media/broadcast (Cablecast's look, the relay's marks), kept on main by follow"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/share/fcpm/broadcast]
+  - label: cablecast
+    holds: "Cablecast's snapshots, taken before cablecast.py changes anything"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/share/fcpm/cablecast]
+  - label: jukebox
+    holds: "the jukebox role's state: what plays, its order (machines/jukebox)"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/jukebox]
+  - label: workshed
+    holds: "the workshed's own records (machines/workshed.py)"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/workshed]
+  - label: logs
+    holds: "the loudspeaker's one log of everything it hears, and the model relay's"
+    lifecycle: durable
+    disposition: on-request
+    was: [~/.local/state/fcpm/loudspeaker.log, ~/.local/state/fcpm/model-relay.log]
+  - label: city-cache
+    holds: "what the city's sources last sent, so an unchanged day costs the city a 304 (digitization/city-shapes.py)"
+    lifecycle: transient
+    disposition: on-request
+    was: [~/.cache/fcpm/city]
+  - label: refresh
+    holds: "refresh's own clone, where the site's data is fetched and committed without touching a checkout here"
+    lifecycle: transient
+    disposition: on-request
+    was: [~/.cache/fcpm/refresh]
+  - label: export
+    holds: "bare copies of the static job's member sites, exported from (static/publish.py)"
+    lifecycle: transient
+    disposition: on-request
+    was: [~/.cache/fcpm/export]
+  - label: rest
+    holds: "the resting screen's own Firefox profile (digitization/rest)"
+    lifecycle: durable
+    disposition: private
+    was: [~/.config/fcpm-rest]

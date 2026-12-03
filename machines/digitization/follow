@@ -37,6 +37,7 @@ git config --get-regexp '^submodule\..*\.url$' | while read -r key url; do
   [ -e "$p/.git" ] && git -C "$p" remote set-url origin "$url"
 done
 git fetch -q origin main && git merge -q --ff-only origin/main
+python3 -I machines/residency.py carry                      # every place where residency.yml says
 GIT_TERMINAL_PROMPT=0 git submodule update -q --init --checkout -- troves
 # The Wix copy (the static job's `wix` site), from the origin like the rest.
 GIT_TERMINAL_PROMPT=0 git submodule update -q --init --checkout -- wix

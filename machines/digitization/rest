@@ -13,7 +13,9 @@ from door import idle_seconds  # noqa: E402  the desktop's idle clock (libXss)
 
 REST_AFTER = 600
 PAGE = (ROOT / "brand" / "idle" / "index.html").as_uri()
-PROFILE = pathlib.Path.home() / ".config" / "fcpm-rest"   # Firefox's, its own: Vivaldi's --kiosk
+sys.path.insert(0, str(ROOT / "machines"))
+from residency import place  # noqa: E402
+PROFILE = place("rest")   # Firefox's, its own: Vivaldi's --kiosk
 BROWSER = ["firefox-esr", "--kiosk", "--no-remote", "--profile", str(PROFILE), PAGE]   # sets up first
 QUIET = {"browser.aboutwelcome.enabled": False, "browser.startup.homepage_override.mstone": "ignore",
          "startup.homepage_welcome_url": "", "browser.shell.checkDefaultBrowser": False,

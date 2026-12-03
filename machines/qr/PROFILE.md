@@ -11,7 +11,7 @@ and go on a later pass. Machines: [docs/station.md](../../docs/station.md).
 |---|---|
 | `names` | `linux Hostname bounce` |
 | eyes + page | [`eyes.service`](eyes.service) on tty1: `troves/scanner/eyes.py` with `page.py` as its page, both from this box's checkout, no ssh between them. The page reads the loop and the inbox from the helm it hands to (`/asks/bottles/`, `/inbox/now`), and its title bar from main Helm's helm console |
-| intake | crew line `intake`: `door.py serve` with only `replies` watched, on port 80 (`net.ipv4.ip_unprivileged_port_start=80`). The camera's catches and `POST /drop` are kept in `~/.local/state/media-node/replies/inbox`, then handed on (`replies.py status` says where each went) |
+| intake | crew line `intake`: `door.py serve` with only `replies` watched, on port 80 (`net.ipv4.ip_unprivileged_port_start=80`). The camera's catches and `POST /drop` are kept in `replies/inbox` in the `door` label, then handed on (`replies.py status` says where each went) |
 | joined | Helm's helm console lists it after the helms: `Q qr answering joined` while its door answers and it hands to that helm; the board's `qr` row says the same |
 | names | crew line `names`: `qr.local` ([`lan.yml`](lan.yml)), the bays' join point (`http://qr.local/drop`) |
 | follow | crew line `follow`: the checkout keeps to origin.local's main, the scanner at its pin, by the box's own key (`~/.ssh/origin`, a [`KEYHOLDERS`](../origin/KEYHOLDERS) line) |

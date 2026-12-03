@@ -16,7 +16,7 @@ does not answer, it waits in the inbox and is passed on a later pass. A machine 
 (helms.yml `intakes:`) and no helm applies nothing: what no helm holds, or what it cannot read, goes to its
 `hands_to` helm.
 
-Under the door's state (~/.local/state/media-node/replies on Linux, %LOCALAPPDATA%\\media-node\\replies):
+Under the door's state (the `door` place's replies/ on Linux, %LOCALAPPDATA%\\media-node\\replies):
     inbox/      set down, not yet read         applied/     read, good, acted on
     held/       read, not acted on             state/<room>.json   what a room's page reads
     routed/     passed to the helm that holds its wizard
@@ -27,7 +27,7 @@ Under the door's state (~/.local/state/media-node/replies on Linux, %LOCALAPPDAT
                     its answer, written by machines/digitization/asks; asks/recall.json what wizard:loop+recall
                     brought back into the loop
 A form's reply (wizard:site+answers) goes where the tanks' replies go: the drain's archive,
-~/fcpm/answers/<tank>/ ($FCPM_ANSWERS), one file per reply, in the site-worker's record shape.
+the `answers` place's <tank>/ (residency.yml), one file per reply, in the site-worker's record shape.
 An ask of the library (wizard:library+ask, +urgent) goes to the library's own inbox, ~/code/library/inbox/<lane>/
 ($FCPM_LIBRARY), at the helm that holds it; machines/library.py takes it from there (docs/library.md).
     log.ndjson  one line per arrival and per verdict        nonces.json   replies already applied
@@ -52,10 +52,11 @@ import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-STATE = (pathlib.Path(os.environ["LOCALAPPDATA"]) if "LOCALAPPDATA" in os.environ
-         else pathlib.Path.home() / ".local" / "state") / "media-node" / "replies"
+sys.path.insert(0, str(HERE.parent))
+from residency import place  # noqa: E402
+STATE = (pathlib.Path(os.environ["LOCALAPPDATA"]) / "media-node" if os.name == "nt" else place("door")) / "replies"
+ANSWERS = place("answers")
 COMPOSER = ROOT / "troves" / "scanner" / "composer"
-ANSWERS = pathlib.Path(os.environ.get("FCPM_ANSWERS") or pathlib.Path.home() / "fcpm" / "answers")
 SCHEMA = "fcpm.reply/v0"
 TRANSFER = "anecdote.transfer/v1"
 MAX_BYTES = 64 * 1024          # a reply is words; a file in a form is a longer bottle, for later

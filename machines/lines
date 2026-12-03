@@ -24,7 +24,7 @@ A pile is retain/pile/<writer>.<reader>, data-pile's drop channel (.pile-engine)
 to the reader's key, the manifest signed by the writer's. It is born with its keyholders
 (keys/allowed_signers: writer and reader), its shape (shape/hears, empty: it hears nothing) and the hook
 that plays it (hooks/admit, ./pile-admit), all signed in. The origin's lines-gate plays that hook.
-FCPM_LINES_ME, FCPM_LINES_KEY, FCPM_LINES_HOME and FCPM_ORIGIN_URL stand in for a test.
+FCPM_LINES_ME, FCPM_LINES_KEY and FCPM_ORIGIN_URL stand in for a test.
 """
 import json
 import os
@@ -39,7 +39,10 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ENGINE = HERE.parent / ".pile-engine"
-HOME = pathlib.Path(os.environ.get("FCPM_LINES_HOME", pathlib.Path.home() / ".local/state/fcpm/lines"))
+sys.path.insert(0, str(HERE))
+from residency import place  # noqa: E402
+
+HOME = place("lines")
 REPO = HOME / "git"
 WORKSHED = HOME / "workshed"
 READER_KEY = HOME / "reader.age"

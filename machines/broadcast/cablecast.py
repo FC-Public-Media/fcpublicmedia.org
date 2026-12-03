@@ -11,7 +11,7 @@
 The token is the one made in Cablecast for this work (Settings, API access) and kept in
 ~/.config/fcpm/cablecast.token, mode 600; nothing here prints it. The box is reached by its LAN
 address; its certificate is checked against the public name it carries. Snapshots go to
-~/.local/share/fcpm/cablecast/snapshots/. `fields ensure` creates and binds; it never changes or
+snapshots/ in the `cablecast` place. `fields ensure` creates and binds; it never changes or
 deletes a field, and says so when one on the box differs from fields.yml. `eject` writes what the
 box shows people into a checkout of the broadcast repository (PROFILE.md, "The look"): the same
 files each time for the same box, so git shows only what changed there. `lay` writes each day, as it
@@ -43,7 +43,9 @@ LIVE = 5  # the Live 350's device: it encodes the channel and pushes it to each 
 ZONE = "America/Denver"  # the channel's clock, as the box keeps it
 PUBLIC = "https://ch97.fcpublicmedia.org"  # Cablecast's public pages, under our name
 TOKEN = pathlib.Path.home() / ".config/fcpm/cablecast.token"
-SNAPSHOTS = pathlib.Path.home() / ".local/share/fcpm/cablecast/snapshots"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
+SNAPSHOTS = place("cablecast") / "snapshots"
 
 
 def fetch(method, path, body=None):

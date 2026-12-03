@@ -38,7 +38,7 @@ class RelayDoor(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.home = pathlib.Path(tempfile.mkdtemp())
-        cls.state = cls.home / ".local/state/fcpm/broadcast"
+        cls.state = cls.home / "code/residency/broadcast"
         cls.state.mkdir(parents=True)
         (cls.state / "relay.json").write_text(json.dumps({"state": "pushing", "since": "2026-11-24T10:01:06-07:00"}))
         cls.door = subprocess.Popen([sys.executable, "-I", str(ROOT / "machines/broadcast/relay-door")],

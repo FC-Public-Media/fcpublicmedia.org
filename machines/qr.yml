@@ -9,6 +9,7 @@ serves:
   - service: intake
     for: "the intake on port 80: every catch, from the camera or a POST /drop, kept first, then handed to Helm (helms.yml `intakes:`); no depot, wall or camera of the door's own"
     start: "/usr/bin/python3 machines/kiosk/door.py serve"
+    writes: [door]
     env: {FCPM_DOOR_WATCH: "replies", FCPM_DOOR_PORT: "80"}
     alive: {port: 80}
 

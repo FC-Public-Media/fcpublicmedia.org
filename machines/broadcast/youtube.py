@@ -22,7 +22,8 @@ sys.path.insert(0, str(HERE.parent))
 import cablecast  # noqa: E402
 import scopes  # noqa: E402
 
-REPO = pathlib.Path(os.environ.get("FCPM_BROADCAST") or pathlib.Path.home() / ".local/share/fcpm/broadcast")
+from residency import place  # noqa: E402
+REPO = place("broadcast-repo")
 FILE = "youtube.scopes"
 HEAD = "# Episodes that don't go to YouTube (Cablecast show ids). Written by machines/broadcast/youtube.py.\n"
 LAG = 30      # seconds our push runs behind the room (./fetch reads three segments behind)

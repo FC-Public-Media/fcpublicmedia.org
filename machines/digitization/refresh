@@ -2,13 +2,13 @@
 # refresh -- the site's data, from where it lives, committed to origin.local's main (../../docs/programming.md#sync-jobs):
 # Cablecast's catalog and schedule, the IRS nonprofit list. The crew runs it daily
 # (`refresh at`); it refreshes when main's last refresh is a week old, or now with `refresh now`. It works
-# in a clone of its own under ~/.cache, so no checkout here is touched. A source that fails keeps what
+# in a clone of its own (the `refresh` label), so no checkout here is touched. A source that fails keeps what
 # main has. Its push moves main, so every follower hears it (the origin's `hear main`) and the LAN's site
 # is rebuilt with it.
 set -u
 O=${FCPM_ORIGIN_URL:-fcpm-origin:/srv/origin}
 URL="$O/FC-Public-Media/fcpublicmedia.org"
-W=${XDG_CACHE_HOME:-$HOME/.cache}/fcpm/refresh/fcpublicmedia.org
+W=$(python3 -I "$(dirname "$0")/../residency.py" place refresh)/fcpublicmedia.org
 SUBJECT="Refresh the site's data"
 WEEK=$((7 * 86400 - 3600))     # an hour short of a week, so a daily run at the same minute is never a day late
 

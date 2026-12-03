@@ -12,7 +12,7 @@ this process only), else ~/.config/fcpm/youtube.key (600); nothing here prints i
 Nothing is pushed until the ingest's counters show the channel arriving (a publisher on and its
 bytes growing), and ffmpeg is stopped when its output stops moving. When the channel goes, the ingest
 ends the stream, ffmpeg ends, and this waits for it to come back; meanwhile YouTube has the floor on
-its backup ingest. What it saw is kept in ~/.local/state/fcpm/broadcast/relay.json for any screen.
+its backup ingest. What it saw is kept in relay.json in the `broadcast` place for any screen.
 Its switches are files beside that (Helm's /broadcast/ card): relay.off, while there, nothing is
 pushed; relay.again, once there, ffmpeg is ended and started again, and the file taken away.
 An episode marked not for YouTube (./youtube.py) is held off the primary while it is on our push, so
@@ -33,8 +33,10 @@ import urllib.request
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import youtube  # noqa: E402  the episodes marked not for YouTube
 
+from residency import place  # noqa: E402
+
 KEY = pathlib.Path.home() / ".config/fcpm/youtube.key"
-STATE = pathlib.Path.home() / ".local/state/fcpm/broadcast/relay.json"
+STATE = place("broadcast") / "relay.json"
 OFF = STATE.with_name("relay.off")        # the switch: there, nothing is pushed to YouTube
 AGAIN = STATE.with_name("relay.again")    # a restart asked for: the push ends, then starts again
 INGEST = {"primary": "rtmps://a.rtmp.youtube.com/live2/{key}",

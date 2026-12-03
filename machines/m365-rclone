@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 MACHINES="$HOME/code/work/fcpublicmedia.org/machines"
-ANSWERS="$HOME/fcpm/answers"
+ANSWERS="$(python3 -I "$MACHINES/residency.py" place answers)"
 LOG="$ANSWERS/machines__m365-rclone.log"
 REMOTE="fcpm:incoming"
 
@@ -12,7 +12,7 @@ command -v rclone >/dev/null || { echo "rclone is not installed or not on PATH" 
 command -v python3 >/dev/null || { echo "python3 is not installed or not on PATH" >&2; exit 1; }
 
 echo "Collating folders in: $ANSWERS"
-ANSWERS="$ANSWERS" "$MACHINES/r2-collate"
+"$MACHINES/r2-collate"
 
 echo
 echo "Uploading CSV and ZIP artifacts to: $REMOTE"

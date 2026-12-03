@@ -1,5 +1,5 @@
 #!/bin/sh
-# answers -- reads the drain's archive (~/fcpm/answers, or $FCPM_ANSWERS): every reply the site's forms
+# answers -- reads the drain's archive (the `answers` place): every reply the site's forms
 # sent, and every form shown to our camera, oldest first, as the log's rows. Changes nothing, needs no key.
 #   answers                 readable, one block per reply
 #   answers --csv > f.csv   the log's one schema, for a spreadsheet or a list import
@@ -9,4 +9,4 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 SW=${FCPM_SITE_WORKER:-$HERE/../../../site-worker}
 [ -f "$SW/bin/dump.mjs" ] || { echo "answers: no site-worker checkout at $SW (follow makes it)" >&2; exit 1; }
-exec /usr/bin/node "$SW/bin/dump.mjs" --archive "$@"
+exec /usr/bin/node "$SW/bin/dump.mjs" --archive "$(python3 -I "$HERE/../residency.py" place answers)" "$@"

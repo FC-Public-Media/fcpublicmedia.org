@@ -25,7 +25,7 @@ gear:
     answers: [age]            # ../../tell.yml needs
     updates: apt
     restart-tier: app
-    holds: "nothing of its own; the reader key is in ~/.local/state/fcpm/lines"
+    holds: "nothing of its own; the reader key is in the `lines` label"
 
   - gear: git
     for: >
@@ -168,7 +168,7 @@ gear:
     provisioner: apt
     updates: apt
     restart-tier: app
-    holds: "its profile, in ~/.config/fcpm-rest"
+    holds: "its profile, in the `rest` label"
 
   - gear: powershell
     for: >

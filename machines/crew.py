@@ -31,6 +31,8 @@ import yaml
 
 HERE = Path(__file__).resolve().parent            # machines/
 REPO = HERE.parent
+sys.path.insert(0, str(HERE))
+import residency  # noqa: E402
 CODE = REPO.parent.parent                         # ~/code: refs/ and work/ beside each other
 PROFILE = "editing-bay-1"                         # where production keeps its state: the profile's old name
 WINDOWS = os.name == "nt"
@@ -45,7 +47,7 @@ if WINDOWS:
     STATE = state_on_windows("production")        # main() moves it to the crew's own
     NO_WINDOW = 0x08000000 | 0x00000200           # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
 else:                                             # Linux: machines/crew.sh runs this as a systemd service
-    STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "fcpm" / "crew"
+    STATE = residency.place("crew")
     NO_WINDOW = 0
 
 
@@ -103,6 +105,10 @@ def order(crew):
         svc = menu(source).get(name)
         if not svc:
             bad.append(f"{name}: {source} serves no `{name}`")
+            continue
+        unknown = [w for w in svc.get("writes") or [] if w not in residency.places()]
+        if unknown:
+            bad.append(f"{name}: writes {', '.join(unknown)}, which residency.yml does not declare")
             continue
         lines.append({"name": name, "when": when, "source": source, "svc": svc})
     return lines, bad

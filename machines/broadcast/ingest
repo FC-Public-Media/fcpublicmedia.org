@@ -16,7 +16,9 @@ import os
 import pathlib
 import sys
 
-ROOT = pathlib.Path.home() / ".local/state/fcpm/broadcast/ingest"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
+ROOT = place("broadcast") / "ingest"
 SENDER = "10.1.10.84"   # the Live 350, as cablecast.ADDRESS
 PORT, STAT = 1935, 1936
 

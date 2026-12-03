@@ -14,7 +14,7 @@ from it; they leave their word in jukebox.ask beside jukebox.json, read here eve
 YouTube. Each file is played by mpv into standby's bus (a PulseAudio null sink, `fcpm-standby`, that
 standby makes and sends from); while the bus isn't there, nothing plays, and mpv never falls back to
 the room's speakers. What is playing, and the whole order it is in, is written to
-~/.local/state/fcpm/broadcast/jukebox.json; standby serves it as ch97…/floor/now.json, and
+jukebox.json in the `broadcast` place; standby serves it as ch97…/floor/now.json, and
 ch97.fcpublicmedia.local/jukebox/ shows it as the list. mpv and the system python. See PROFILE.md, "To YouTube".
 """
 import json
@@ -25,7 +25,9 @@ import sys
 import time
 
 FOLDER = pathlib.Path(os.environ.get("FCPM_JUKEBOX", "/srv/landing/jukebox"))
-STATE_DIR = pathlib.Path.home() / ".local/state/fcpm/broadcast"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
+STATE_DIR = place("broadcast")
 BUS = "fcpm-standby"                            # standby's null sink; standby makes it
 SOUND = {".flac", ".wav", ".mp3", ".m4a", ".aac", ".ogg", ".opus", ".aif", ".aiff"}
 os.environ.setdefault("PULSE_SERVER", f"unix:/run/user/{os.getuid()}/pulse/native")

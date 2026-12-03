@@ -49,7 +49,7 @@ room to think before it answers.
 ## Judging
 
 `machines/digitization/spread "TEXT" [--shape NAME]` asks every joined model the same words with the
-same seed, one at a time, and keeps the round in `~/fcpm/spread/<when>/` (`round.md` to read,
+same seed, one at a time, and keeps the round in `<when>/` in the `spread` label (`round.md` to read,
 `round.json` for the record). Nothing scores it: a person reads the round and says which answers
 are good enough. That is how a job learns which models can be trusted with it.
 

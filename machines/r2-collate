@@ -11,7 +11,10 @@ import zipfile
 from datetime import date, datetime
 from pathlib import Path
 
-ANSWERS = Path(os.environ.get("ANSWERS"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from residency import place  # noqa: E402
+
+ANSWERS = place("answers")
 RUN_DATE = date.today().isoformat()
 
 COLUMNS = [

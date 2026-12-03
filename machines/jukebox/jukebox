@@ -50,7 +50,9 @@ QUIET = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
 if platform.system() == "Windows":
     STATE = pathlib.Path(os.environ.get("LOCALAPPDATA", pathlib.Path.home())) / "fcpm" / "jukebox"
 else:
-    STATE = pathlib.Path.home() / ".local/state/fcpm/jukebox"
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    from residency import place
+    STATE = place("jukebox")
 REAL = {"ext2", "ext3", "ext4", "xfs", "btrfs", "vfat", "exfat", "ntfs", "ntfs3", "fuseblk", "hfsplus",
         "apfs", "cifs", "smb3", "nfs", "nfs4", "zfs", "f2fs"}
 

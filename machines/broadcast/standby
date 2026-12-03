@@ -42,7 +42,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = pathlib.Path(__file__).resolve().parent
 BRAND = json.loads((HERE.parent.parent / "site/_data/brand.json").read_text())
 KEY = pathlib.Path.home() / ".config/fcpm/youtube.key"
-STATE_DIR = pathlib.Path.home() / ".local/state/fcpm/broadcast"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
+STATE_DIR = place("broadcast")
 SLATE = STATE_DIR / "standby-slate.png"
 INGEST = "rtmps://b.rtmp.youtube.com/live2"     # YouTube's backup server; the app carries ?backup=1
 W, H, FPS = 1920, 1080, 30

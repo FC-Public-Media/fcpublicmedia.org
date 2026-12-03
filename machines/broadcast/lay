@@ -5,16 +5,14 @@
 # list we intend, and ch97 shows where Cablecast differs from it. Safe to run any time; a run that
 # finds nothing new commits nothing.
 #
-#   FCPM_BROADCAST   the crew's own checkout of FC-Public-Media/broadcast
-#                    (default ~/.local/share/fcpm/broadcast; cloned from the origin when missing)
+# The crew's own checkout of FC-Public-Media/broadcast is the `broadcast-repo` place, cloned when missing.
 #   FCPM_BROADCAST_ORIGIN  where it is cloned from, when it is (default our origin's)
 #   FCPM_LAY_DAYS    how far ahead to look (default 21; Cablecast is usually filled about two weeks out)
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
-src=${FCPM_BROADCAST:-$HOME/.local/share/fcpm/broadcast}
+src=$(python3 -I "$here/../residency.py" place broadcast-repo)
 origin=${FCPM_BROADCAST_ORIGIN:-origin-standby:/srv/origin/FC-Public-Media/broadcast}
 if [ ! -d "$src/.git" ]; then
-    mkdir -p "$(dirname "$src")"
     git clone -q "$origin" "$src"
 fi
 # This checkout is the crew's alone: it always starts from the origin's main.

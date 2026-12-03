@@ -89,6 +89,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent))
+from residency import place  # noqa: E402
 PORT = int(os.environ.get("FCPM_DOOR_PORT") or 8080)
 # Behind a front (nginx on digitization, ../static/nginx.conf) the door listens on loopback only, and the
 # LAN reaches it on the front's port: links and its own name say that one.
@@ -112,10 +114,9 @@ def own_addresses():
     return _OWN[1]
 BOUNCE = 75          # exit code meaning "my code changed, start me again"
 PULL_EVERY = 300
-STATE = (pathlib.Path(os.environ["LOCALAPPDATA"]) if "LOCALAPPDATA" in os.environ
-         else pathlib.Path.home() / ".local" / "state") / "media-node"
-DEV = (pathlib.Path(os.environ["LOCALAPPDATA"]) if "LOCALAPPDATA" in os.environ      # `fcpm dev on`: the origin's beat
-       else pathlib.Path.home() / ".local" / "state") / "fcpm" / "dev"
+WINDOWS_STATE = pathlib.Path(os.environ.get("LOCALAPPDATA") or ".")
+STATE = WINDOWS_STATE / "media-node" if os.name == "nt" else place("door")
+DEV = WINDOWS_STATE / "fcpm" / "dev" if os.name == "nt" else place("switches") / "dev"   # `fcpm dev on`: the origin's beat
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 NAMED_DIRS = {"wallpaper": ROOT / "brand" / "wallpaper",
@@ -1257,7 +1258,7 @@ def job_page(name):
     return shell("%s · Helm" % name, body, BOARD_CSS)
 
 
-QR_EVENTS = pathlib.Path.home() / ".local" / "state" / "fcpm" / "scanner" / "events.log"
+QR_EVENTS = place("scanner") / "events.log"
 
 
 def qr_now():
@@ -4751,7 +4752,7 @@ def youtube_hand():
     return youtube
 
 
-STANDBY_STATE = pathlib.Path.home() / ".local/state/fcpm/broadcast"   # machines/broadcast/standby's
+STANDBY_STATE = place("broadcast")   # machines/broadcast/standby's
 
 
 def standby_now(on=None):

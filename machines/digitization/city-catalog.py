@@ -11,7 +11,7 @@ templates ("{{description}}"), so each Hub item's own ArcGIS record is read too.
 
 Both answer without a key. Every dataset lands once, matched by title, saying where it lives
 now: both portals, Socrata only, or the Hub only. Its description and columns are the label
-reducer's first corpus. Reads only; nothing is sent but the requests. Default DIR: ~/fcpm/city.
+reducer's first corpus. Reads only; nothing is sent but the requests. Default DIR: the `city` place.
 """
 
 import argparse
@@ -25,6 +25,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
 
 SOCRATA = "fortcollins.data.socrata.com"    # where the Tyler portal answers now
 SOCRATA_DOMAIN = "opendata.fcgov.com"       # the name Socrata's catalog still files it under
@@ -198,7 +201,7 @@ def markdown(cat):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--out", default=str(pathlib.Path.home() / "fcpm" / "city"))
+    ap.add_argument("--out")
     ap.add_argument("--no-counts", action="store_true", help="skip asking each dataset for its row count")
     a = ap.parse_args(argv)
     soc, hb = socrata(counts=not a.no_counts), hub(counts=not a.no_counts)
@@ -206,7 +209,7 @@ def main(argv=None):
            "sources": {"socrata": {"site": "https://" + SOCRATA, "items": len(soc)},
                        "hub": {"site": HUB, "items": len(hb)}},
            "entries": join(soc, hb)}
-    out = pathlib.Path(a.out).expanduser()
+    out = pathlib.Path(a.out).expanduser() if a.out else place("city")
     out.mkdir(parents=True, exist_ok=True)
     (out / "catalog.json").write_text(json.dumps(cat, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (out / "catalog.md").write_text(markdown(cat), encoding="utf-8")

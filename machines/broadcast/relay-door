@@ -11,6 +11,7 @@ when asked) or this machine may. See PROFILE.md, "To YouTube".
 import json
 import os
 import pathlib
+import sys
 import socket
 import time
 import urllib.parse
@@ -19,7 +20,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-STATE = pathlib.Path.home() / ".local/state/fcpm/broadcast"
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
+STATE = place("broadcast")
 PORT = int(os.environ.get("FCPM_RELAY_DOOR_PORT", "8483"))
 
 

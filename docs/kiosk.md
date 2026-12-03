@@ -229,7 +229,7 @@ twice is held the second time (its nonce). `replies.py status` counts today's vi
 
 Any form on the site (`/submit/`, `/learn/`, `/join/`, `/reserve/`): its reply, kept on the phone before it
 was sent (docs/identity.md#yours), shown from `/you/`. It goes where the tanks' replies go, the drain's
-archive (`~/fcpm/answers/<tank>/`, or `$FCPM_ANSWERS`), one file per reply in the site-worker's record
+archive (`<tank>/` in the `answers` label ([residency](residency.md))), one file per reply in the site-worker's record
 shape, `origin: "camera"`, with `issued`, `by` and `trust` beside. The tier picked on `/join/` rides in the
 answers as `sku` and is lifted out to the record's `sku`. A reference the archive already holds (it went
 by the tank too) is noted and not written twice. Fields are kept as they came: the tank's schema is the

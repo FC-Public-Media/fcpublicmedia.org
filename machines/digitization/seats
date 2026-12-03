@@ -34,8 +34,9 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "machines" / "kiosk"))
+sys.path[:0] = [str(ROOT / "machines" / "kiosk"), str(ROOT / "machines")]
 import replies  # noqa: E402  the door's state, its YAML and its clock
+from residency import place  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 CONFIG = pathlib.Path(os.environ.get("FCPM_SEATS") or HERE / "seats.yml")     # FCPM_SEATS: a test's own
@@ -58,6 +59,8 @@ def config():
     for k in ("repo", "seed"):
         if c.get(k):
             c[k] = pathlib.Path(os.path.expanduser(str(c[k])))
+    if c.get("repo"):
+        c["repo"] = place("seats") / c["repo"]
     return c
 
 

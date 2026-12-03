@@ -78,7 +78,7 @@ The keychain is the one thing every line and every credential depends on: a sing
 taken on on purpose as the foothold. What keeps it from being the end of everything is that all of
 it is ciphertext but its salt, so a copy is safe anywhere. Only the passphrase opens it.
 
-    fcpm keys backup [DIR]      the whole store as one dated tar (default ~/.local/state/fcpm/keychain)
+    fcpm keys backup [DIR]      the whole store as one dated tar (default the `keychain` label)
     fcpm keys proof FILE        opens it here with the passphrase, as a new box would, and checks every key
                                 against its print without showing one
 

@@ -67,7 +67,9 @@ def rev(paths, where=ROOT):
 
 
 ORIGIN_URL = os.environ.get("FCPM_ORIGIN_URL") or "fcpm-origin:/srv/origin"
-CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "fcpm" / "export"
+sys.path.insert(0, str(HERE.parent))
+from residency import place  # noqa: E402
+CACHE = place("export")
 
 
 def export_rev(full):

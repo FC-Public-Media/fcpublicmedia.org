@@ -1,6 +1,6 @@
 # seats.yml: the advocate seats this helm calls in (wizard:seat+run), with which key, and how close together.
 # What a seat is (mission, goals, cadence, backend) is advocate.yml's; this is only where it is held. PROFILE.md, Seats.
-repo: ~/fcpm/seats/fcpublicmedia.org     # the seats' own clone of this checkout: their branches stay in it, never pushed
+repo: fcpublicmedia.org                 # in the `seats` place: the seats' own clone, their branches kept in it, never pushed
 seed: ~/code/ref/fcpublicmedia.org       # a seat's earlier branch is taken from here once (refs/remotes/github/advocate/<seat>)
 
 prices:                                  # dollars a million tokens, input and output, for the reply's cost line

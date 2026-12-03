@@ -79,7 +79,7 @@ verbs:
     says: "on: GitHub is asked every ten minutes on the clock; off: weekly"
     board: switch
     windows: "the flag %LOCALAPPDATA%\\fcpm\\dev; the crew's follow line (machines/follow) and the kiosk's door read it"
-    linux: "origin.local's switch (`ssh git@origin.local dev on`), which paces its intake; the flag ~/.local/state/fcpm/dev beside it for the door"
+    linux: "origin.local's switch (`ssh git@origin.local dev on`), which paces its intake; the flag `dev` in the `switches` label beside it for the door"
 
   - verb: pool
     args: "[status|pass|off|on|check|install]"

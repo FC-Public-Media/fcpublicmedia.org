@@ -38,6 +38,7 @@ Test the origin's traffic: python3 machines/origin/test_origin_traffic.py
 Test the origin keeps what is pinned: python3 machines/origin/test_origin_pins.py
 Test the post-receive hook: python3 machines/digitization/test_post_receive.py
 Test the proofs: python3 machines/test_proof.py
+Test residency: python3 machines/test_residency.py
 Test the relay's door: python3 machines/broadcast/test_relay_door.py
 Test the replies: python3 machines/kiosk/test_replies.py
 Test a key changed by merge: python3 machines/kiosk/test_key_rotation.py

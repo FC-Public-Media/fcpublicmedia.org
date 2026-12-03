@@ -44,7 +44,7 @@ fi
 
 # Whether a file at home holds nothing of its own: git has its text back (line endings and trailing
 # blank lines aside), or it is what sync last compiled there (`settings`, never stored in git).
-PLACED="${LOCALAPPDATA:-$HOME/.local/state}/fcpm/placed"
+if [ -n "${LOCALAPPDATA:-}" ]; then PLACED="$LOCALAPPDATA/fcpm/placed"; else PLACED=$(python3 -I "$HERE/residency.py" place placed); fi
 text_blob() { tr -d '\r' < "$1" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}' | git -C "$REPO" hash-object --stdin 2>/dev/null; }
 committed() {
   _b=$(git -C "$REPO" hash-object --no-filters -- "$1" 2>/dev/null)

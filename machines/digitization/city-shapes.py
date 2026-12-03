@@ -10,7 +10,7 @@ city/ wears. With --catalog, catalog.md (machines/digitization/city-catalog.py).
 readers' .scopes beside them are theirs (machines/digitization/city-layers.py).
 
 Every source is asked whether it changed (ETag, Last-Modified), and what it last said is kept in
-~/.cache/fcpm/city, so a day with no change costs the city a 304 and writes the same bytes. --commit commits
+the `city-cache` label, so a day with no change costs the city a 304 and writes the same bytes. --commit commits
 what changed and pushes the branch to origin. Doc: docs/library.md, The city.
 """
 import argparse
@@ -40,7 +40,9 @@ GTFS = "https://ridetransfort.com/wp-content/uploads/transfort_gtfs.zip"
 GTFS_TERMS = "https://ridetransfort.com/wp-content/uploads/2023/12/Transfort_GTFS_License_Agreement.pdf"
 PAGES = "https://www.fortcollins.gov/Parks-and-Natural-Areas-Directory/"
 UA = "fcpm-library/1 (+https://www.fcpublicmedia.org)"
-CACHE = pathlib.Path(os.environ.get("FCPM_CITY_CACHE") or pathlib.Path.home() / ".cache" / "fcpm" / "city")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+from residency import place  # noqa: E402
+CACHE = place("city-cache")
 NEAR = 400                                   # metres from a place's edge that a stop counts as near it: a five-minute walk
 RECHECK = 7                                  # days before a city page is asked again
 

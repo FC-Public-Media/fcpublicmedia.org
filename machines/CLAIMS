@@ -70,4 +70,4 @@ machines/keys                   | python     | -                    | read    | 
 machines/keys                   | python     | check                | read    | the same, in fcpm check's words
 machines/keys                   | python     | take *               | secret  | ask for one key in a window on this screen and store it
 machines/keys                   | python     | run *                | secret  | run one command with key groups in its environment
-machines/drain                  | python     | -                    | outside | the site-worker's tanks into ~/fcpm/answers, emptied behind (the crew's drain line)
+machines/drain                  | python     | -                    | outside | the site-worker's tanks into the `answers` label, emptied behind (the crew's drain line)

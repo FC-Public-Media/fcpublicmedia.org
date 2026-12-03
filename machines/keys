@@ -14,7 +14,7 @@ kept apart from operations' (`projects`: public-run projects). Never prints a va
   keys keychain [NAME]  the keychain's state, and every key it holds (never a value); NAME for a secondary
   keys init | unlock | lock [NAME]   make, open or close the keychain: a keeper's, the passphrase in a window on this screen
   keys passphrase [NAME]  a new passphrase for the open keychain, typed twice in a window; the old one is never asked
-  keys backup [DIR]     the whole keychain, as one tar of ciphertext, into DIR (default ~/.local/state/fcpm/keychain);
+  keys backup [DIR]     the whole keychain, as one tar of ciphertext, into DIR (default the `keychain` place);
                         a keeper's. Copy it to the card: it opens with nothing but the passphrase
   keys proof FILE       open a backup here with the passphrase (a window) and check every key in it against its
                         print, never showing one: the proof that the keychain survives its box
@@ -607,7 +607,9 @@ def birth():
 
 def backup(folder):
     """The keychain's whole store, as the box hands it, into one dated tar; then what it holds."""
-    folder = pathlib.Path(folder or pathlib.Path.home() / ".local/state/fcpm/keychain")
+    sys.path.insert(0, str(HERE))
+    from residency import place
+    folder = pathlib.Path(folder) if folder else place("keychain")
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / f"keychain-{time.strftime('%Y-%m-%dT%H%M%S')}.tar"
     to = os.environ.get("FCPM_KEYCHAIN_SSH", "fcpm-keychain")

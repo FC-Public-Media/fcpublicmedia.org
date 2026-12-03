@@ -10,7 +10,7 @@ the effort, as asks does; without one the input is asked as it is, at quick. Eve
 and the same seed, one at a time (bay 1 loads each when it is asked for, so the first answer from a model
 waits for its load). Nothing is scored here: a person reads the round and says which answers are good enough.
 
-A round is kept in ~/fcpm/spread/<when>/: round.json (what was asked, how, and every answer with its time,
+A round is kept in the `spread` place, <when>/: round.json (what was asked, how, and every answer with its time,
 tokens and how it ended) and round.md (the same, to read). See machines/production/models/README.md.
 """
 import datetime
@@ -27,7 +27,10 @@ _load = importlib.machinery.SourceFileLoader("asks", str(HERE / "asks"))
 asks = importlib.util.module_from_spec(importlib.util.spec_from_loader("asks", _load))
 _load.exec_module(asks)
 
-ROUNDS = pathlib.Path.home() / "fcpm" / "spread"
+sys.path.insert(0, str(HERE.parent))
+from residency import place  # noqa: E402
+
+ROUNDS = place("spread")
 
 
 def messages(sh, text):

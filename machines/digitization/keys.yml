@@ -67,7 +67,7 @@ groups:
   m365:
     what: adds rows to the log, a list on the Operations SharePoint site, and nothing else.
     form: env
-    used by: "nothing yet: the log's line, reading the drain's archive (~/fcpm/answers) on digitization, is not built"
+    used by: "nothing yet: the log's line, reading the drain's archive (the `answers` label) on digitization, is not built"
     keys:
       M365_TENANT_ID:
         shape: guid
