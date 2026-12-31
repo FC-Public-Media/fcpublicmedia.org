@@ -68,7 +68,7 @@ The _{{ site.fcpm.address.venue }}_ studio at **{{ site.fcpm.address.street }}**
       </div>
     </div>
     <div class="book-space" data-space="Video Studio">
-      <p><b>646 sq ft.</b> An adaptable space perfect for nearly every project. Includes a state-of-the-art RGB light system, live editing board, acoustic treatment, and a massive green screen to make your vision real.</p>
+      <p><b>656 sq ft.</b> An adaptable space perfect for nearly every project. Includes a state-of-the-art RGB light system, live editing board, acoustic treatment, and a massive green screen to make your vision real.</p>
     </div>
     <div class="book-space" data-space="Podcast Studio">
       <p><b>113 sq ft.</b> Room for up to four in-person guests. Acoustically treated, with professional audio equipment to make your podcast sound great.</p>
