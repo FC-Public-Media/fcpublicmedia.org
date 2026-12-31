@@ -15,17 +15,17 @@
    "sku": "membership:student"
   },
   {
-   "amount": 7000,
+   "amount": 8000,
    "currency": "usd",
    "name": "Creator",
-   "price": "70",
+   "price": "80",
    "sku": "membership:creator"
   },
   {
-   "amount": 14000,
+   "amount": 16000,
    "currency": "usd",
    "name": "Producer",
-   "price": "140",
+   "price": "160",
    "sku": "membership:producer"
   }
  ]
